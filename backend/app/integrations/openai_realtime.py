@@ -65,7 +65,9 @@ class RealtimeClient:
         location = response.headers.get("Location", "")
         openai_call_id = _extract_call_id(location)
         if not openai_call_id:
-            raise RuntimeError("OpenAI Realtime response missing call id in Location header")
+            raise RuntimeError(
+                "OpenAI Realtime response missing call id in Location header"
+            )
 
         return RealtimeCallResult(
             sdp_answer=response.text,

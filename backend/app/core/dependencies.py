@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
 
+from app.core.config import get_settings
 from app.core.csrf import validate_csrf_token
 from app.models.errors import ApiError
 from app.services.capability import (
@@ -21,7 +22,6 @@ from app.services.capability import (
     IDEMPOTENCY_HEADER_NAME,
     load_capability_payload,
 )
-from app.core.config import get_settings
 from app.services.sessions import CapabilityContext, StudyApiError
 
 
@@ -188,13 +188,14 @@ def require_csrf(
         With ``csrf_rejected`` when a ``POST``, ``PUT``, ``PATCH``, or
         ``DELETE`` request lacks a matching CSRF header.
     """
-    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
-        if not validate_csrf_token(request, capability.csrf_token):
-            raise StudyApiError(
-                status_code=403,
-                error_code="csrf_rejected",
-                message="CSRF token is missing or invalid",
-            )
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and not validate_csrf_token(
+        request, capability.csrf_token
+    ):
+        raise StudyApiError(
+            status_code=403,
+            error_code="csrf_rejected",
+            message="CSRF token is missing or invalid",
+        )
     return capability
 
 

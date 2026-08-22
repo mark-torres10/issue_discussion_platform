@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.repositories import RepositoryConflict, RepositoryNotFound
+from app.repositories import RepositoryConflictError, RepositoryNotFoundError
 from app.repositories._types import ConfigurationSnapshotRecord
 
 
@@ -16,12 +16,14 @@ class SnapshotRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def create(self, snapshot: ConfigurationSnapshotRecord) -> ConfigurationSnapshotRecord:
+    async def create(
+        self, snapshot: ConfigurationSnapshotRecord
+    ) -> ConfigurationSnapshotRecord:
         """Insert a configuration snapshot and commit the transaction.
 
         Raises
         ------
-        RepositoryConflict
+        RepositoryConflictError
             If a snapshot with the same primary key already exists.
         """
         try:
@@ -82,7 +84,9 @@ class SnapshotRepository:
                     "ai_speaks_first": snapshot.ai_speaks_first,
                     "model_provider": snapshot.model_provider,
                     "model_name": snapshot.model_name,
-                    "model_parameters_json": _json_dumps(snapshot.model_parameters_json),
+                    "model_parameters_json": _json_dumps(
+                        snapshot.model_parameters_json
+                    ),
                     "voice_config_json": _json_dumps(snapshot.voice_config_json),
                     "tool_manifest_hash": snapshot.tool_manifest_hash,
                     "safety_policy_version": snapshot.safety_policy_version,
@@ -93,7 +97,7 @@ class SnapshotRepository:
             await self._session.commit()
         except IntegrityError as exc:
             await self._session.rollback()
-            raise RepositoryConflict(
+            raise RepositoryConflictError(
                 "Configuration snapshot already exists",
                 constraint="configuration_snapshots_pkey",
             ) from exc
@@ -104,7 +108,7 @@ class SnapshotRepository:
 
         Raises
         ------
-        RepositoryNotFound
+        RepositoryNotFoundError
             If no snapshot exists with the given id.
         """
         result = await self._session.execute(
@@ -116,7 +120,7 @@ class SnapshotRepository:
         )
         row = result.mappings().first()
         if row is None:
-            raise RepositoryNotFound(f"Snapshot {snapshot_id} not found")
+            raise RepositoryNotFoundError(f"Snapshot {snapshot_id} not found")
         return ConfigurationSnapshotRecord(
             configuration_snapshot_id=row["configuration_snapshot_id"],
             study_id=row["study_id"],

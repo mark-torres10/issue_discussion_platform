@@ -1,7 +1,6 @@
-from fastapi.testclient import TestClient
-
 from app.main import app
 from app.sample_data.invitations import UNKNOWN_INVITATION_TOKEN
+from fastapi.testclient import TestClient
 from tests.conftest import EXCHANGE_PATH, SESSION_PATH, exchange_invitation
 
 

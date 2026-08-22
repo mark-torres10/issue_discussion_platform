@@ -14,7 +14,6 @@ import sys
 import time
 
 import httpx
-
 from app.services.realtime import ControlHandoff, drain_control_handoff_queue
 
 logger = logging.getLogger(__name__)

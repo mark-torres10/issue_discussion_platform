@@ -1,7 +1,5 @@
 from uuid import uuid4
 
-import pytest
-
 from app.models.enums import GenerationOperationStatus
 from app.models.transcript import MessageCreate
 from app.sample_data.sessions import DEMO_SESSION_ID
@@ -68,9 +66,7 @@ class TestGenerationOperation:
             request_hash="hash-1",
         )
 
-        operation = _memory_get_operation(
-            DEMO_SESSION_ID, "messages", "op-state-1"
-        )
+        operation = _memory_get_operation(DEMO_SESSION_ID, "messages", "op-state-1")
         assert operation is not None
         assert operation.status == GenerationOperationStatus.succeeded
         assert operation.participant_turn_id is not None

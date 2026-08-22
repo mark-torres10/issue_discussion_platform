@@ -5,26 +5,28 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
-
 from app.api.router import api_router
 from app.core.cors import register_cors
 from app.core.dependencies import register_study_api_error_handler
 from app.core.errors import register_exception_handlers, register_middleware
 from app.db.engine import reset_engine, run_async
+from app.integrations.langsmith_exporter import RecordingLangSmithClient
 from app.models.enums import FrozenModel
 from app.sample_data.invitations import (
     SAMPLE_WRITER_INVITATION_TOKEN,
-    UNKNOWN_INVITATION_TOKEN,
 )
-from app.integrations.langsmith_exporter import RecordingLangSmithClient
 from app.services.capability import CSRF_HEADER_NAME, IDEMPOTENCY_HEADER_NAME
 from app.services.generation import reset_memory_generation_operations
 from app.services.realtime import reset_memory_realtime_state
-from app.services.sessions import reset_postgres_ephemeral_state, reset_store, seed_postgres_invitation
+from app.services.sessions import (
+    reset_postgres_ephemeral_state,
+    reset_store,
+    seed_postgres_invitation,
+)
 from app.services.tracing import reset_tracing_state
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 MOCK_AI_TEXT = (
     "That is a fair concern. If a speaker spreads ideas that make some students "
@@ -123,7 +125,14 @@ def apply_study_schema(postgres_database_url: str) -> None:
 
     if not table_exists("sessions"):
         subprocess.run(
-            ["psql", postgres_database_url, "-v", "ON_ERROR_STOP=1", "-f", str(MIGRATION_PATH)],
+            [
+                "psql",
+                postgres_database_url,
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-f",
+                str(MIGRATION_PATH),
+            ],
             check=True,
             capture_output=True,
             text=True,
@@ -364,7 +373,10 @@ def worker_token_env(monkeypatch: pytest.MonkeyPatch) -> str:
 
 @pytest.fixture
 def mock_langsmith_client(monkeypatch: pytest.MonkeyPatch) -> RecordingLangSmithClient:
-    from app.integrations.langsmith_exporter import RecordingLangSmithClient, set_langsmith_client_factory
+    from app.integrations.langsmith_exporter import (
+        RecordingLangSmithClient,
+        set_langsmith_client_factory,
+    )
 
     client = RecordingLangSmithClient()
     set_langsmith_client_factory(client)

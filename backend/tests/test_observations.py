@@ -1,7 +1,12 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from tests.conftest import OBSERVATIONS_PATH, auth_headers, exchange_invitation, start_session
+from tests.conftest import (
+    OBSERVATIONS_PATH,
+    auth_headers,
+    exchange_invitation,
+    start_session,
+)
 
 
 class TestObservations:

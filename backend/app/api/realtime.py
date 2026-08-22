@@ -28,27 +28,27 @@ def post_realtime_call(
 ) -> RealtimeCallCreateResponse | JSONResponse:
     """Create a realtime provider call for the session.
 
-  Requires a valid ``participant_capability`` cookie, a matching
-  ``X-CSRF-Token`` header, and an ``Idempotency-Key`` header. Returns
-  provider connection details the client uses to join the call.
+    Requires a valid ``participant_capability`` cookie, a matching
+    ``X-CSRF-Token`` header, and an ``Idempotency-Key`` header. Returns
+    provider connection details the client uses to join the call.
 
-  Parameters
-  ----------
-  request : Request
-      Incoming HTTP request (used for structured error responses).
-  capability : CapabilityContext
-      Authenticated participant capability with CSRF validation applied.
-  body : RealtimeCallCreateRequest
-      Realtime call parameters and client metadata.
-  idempotency_key : str
-      Client-supplied idempotency key from the ``Idempotency-Key`` header.
+    Parameters
+    ----------
+    request : Request
+        Incoming HTTP request (used for structured error responses).
+    capability : CapabilityContext
+        Authenticated participant capability with CSRF validation applied.
+    body : RealtimeCallCreateRequest
+        Realtime call parameters and client metadata.
+    idempotency_key : str
+        Client-supplied idempotency key from the ``Idempotency-Key`` header.
 
-  Returns
-  -------
-  RealtimeCallCreateResponse or JSONResponse
-      Call identifiers and connection details on success, or a JSON error
-      body when validation, authorization, or provider setup fails.
-  """
+    Returns
+    -------
+    RealtimeCallCreateResponse or JSONResponse
+        Call identifiers and connection details on success, or a JSON error
+        body when validation, authorization, or provider setup fails.
+    """
     try:
         return create_realtime_call(
             capability,

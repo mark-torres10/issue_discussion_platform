@@ -59,6 +59,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     app : fastapi.FastAPI
         Application whose errors should be returned in the Study API envelope.
     """
+
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError

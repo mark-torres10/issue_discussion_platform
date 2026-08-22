@@ -1,5 +1,4 @@
 import pytest
-
 from tests.conftest import START_PATH, auth_headers, exchange_invitation, start_session
 
 

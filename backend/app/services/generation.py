@@ -1,6 +1,5 @@
 """Text message generation with idempotent OpenAI-backed replies."""
 
-from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -22,10 +21,11 @@ from app.models.enums import (
 from app.models.generation import GenerationOperation
 from app.models.transcript import MessageCreate, MessageResponse, TurnRecord
 from app.repositories.generation_operations import GenerationOperationRepository
+from app.sample_data.sessions import ConfigurationSnapshot
 from app.services.sessions import (
+    WRITER_LEASE_DURATION,
     CapabilityContext,
     StudyApiError,
-    WRITER_LEASE_DURATION,
     _check_consent,
     _check_idempotency,
     _check_version,
@@ -50,7 +50,6 @@ from app.services.sessions import (
     _turn_to_view,
     utc_now,
 )
-from app.sample_data.sessions import ConfigurationSnapshot
 
 MESSAGES_SCOPE = "messages"
 DEFAULT_MEMORY_MODEL = "gpt-4.1-mini"
@@ -88,9 +87,9 @@ def _validate_snapshot_model(snapshot_model: str) -> None:
 
 
 def _build_chat_messages(
-  snapshot: ConfigurationSnapshot,
-  turns: list[TurnRecord],
-  participant_text: str,
+    snapshot: ConfigurationSnapshot,
+    turns: list[TurnRecord],
+    participant_text: str,
 ) -> list[dict[str, str]]:
     system_parts = [
         f"You are {snapshot.ai_persona.display_name}, an AI participant in a research study.",
@@ -186,7 +185,9 @@ def _memory_create_message(
     if cached is not None:
         return MessageResponse.model_validate(cached)
 
-    existing_operation = _memory_get_operation(capability.session_id, scope, idempotency_key)
+    existing_operation = _memory_get_operation(
+        capability.session_id, scope, idempotency_key
+    )
     if existing_operation is not None:
         if existing_operation.request_hash != request_hash:
             raise StudyApiError(
@@ -195,9 +196,11 @@ def _memory_create_message(
                 message="Idempotency key reused with different request body",
                 current_version=state.record.version,
             )
-        if existing_operation.status == GenerationOperationStatus.succeeded:
-            if existing_operation.response_body is not None:
-                return MessageResponse.model_validate(existing_operation.response_body)
+        if (
+            existing_operation.status == GenerationOperationStatus.succeeded
+            and existing_operation.response_body is not None
+        ):
+            return MessageResponse.model_validate(existing_operation.response_body)
         if existing_operation.status == GenerationOperationStatus.failed:
             raise _openai_failure(RuntimeError("stored generation failure"))
 
@@ -337,7 +340,10 @@ async def _pg_create_message(
 ) -> MessageResponse:
     scope = _pg_idempotency_scope(MESSAGES_SCOPE)
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return MessageResponse.model_validate(cached)
@@ -354,9 +360,11 @@ async def _pg_create_message(
                     error_code="idempotency_conflict",
                     message="Idempotency key reused with different request body",
                 )
-            if existing_operation.status == GenerationOperationStatus.succeeded:
-                if existing_operation.response_body is not None:
-                    return MessageResponse.model_validate(existing_operation.response_body)
+            if (
+                existing_operation.status == GenerationOperationStatus.succeeded
+                and existing_operation.response_body is not None
+            ):
+                return MessageResponse.model_validate(existing_operation.response_body)
             if existing_operation.status == GenerationOperationStatus.failed:
                 raise _openai_failure(RuntimeError("stored generation failure"))
 
@@ -468,7 +476,9 @@ async def _pg_create_message(
         )
 
         prior_turns = await _pg_list_turn_records(db, capability.session_id)
-        prior_turns = [turn for turn in prior_turns if turn.turn_id != participant_turn_id]
+        prior_turns = [
+            turn for turn in prior_turns if turn.turn_id != participant_turn_id
+        ]
 
         try:
             client = get_openai_client()

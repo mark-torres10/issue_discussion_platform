@@ -8,7 +8,9 @@ from tests.conftest import (
 )
 
 
-def _setup_realtime_call(client, exchange, *, idempotency_key: str = "rtc-ingest-1") -> str:
+def _setup_realtime_call(
+    client, exchange, *, idempotency_key: str = "rtc-ingest-1"
+) -> str:
     started = start_session(client, exchange)
     version = started.json()["session"]["version"]
     response = client.post(
@@ -21,8 +23,8 @@ def _setup_realtime_call(client, exchange, *, idempotency_key: str = "rtc-ingest
         },
     )
     assert response.status_code == 200
-    from app.services.realtime import get_memory_openai_call_id_for_session
     from app.sample_data.sessions import DEMO_SESSION_ID
+    from app.services.realtime import get_memory_openai_call_id_for_session
 
     call_id = get_memory_openai_call_id_for_session(DEMO_SESSION_ID)
     assert call_id is not None

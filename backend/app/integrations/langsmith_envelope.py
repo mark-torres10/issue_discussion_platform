@@ -85,11 +85,14 @@ def validate_metadata(metadata: dict[str, Any]) -> None:
                 f"Metadata key not on allowlist for LangSmith export: {key}"
             )
     thread_id = metadata.get("thread_id")
-    if thread_id is not None and metadata.get("session_id_compat") is not None:
-        if str(metadata["session_id_compat"]) != str(thread_id):
-            raise EnvelopeValidationError(
-                "session_id_compat must match thread_id when both are present"
-            )
+    if (
+        thread_id is not None
+        and metadata.get("session_id_compat") is not None
+        and str(metadata["session_id_compat"]) != str(thread_id)
+    ):
+        raise EnvelopeValidationError(
+            "session_id_compat must match thread_id when both are present"
+        )
 
 
 def envelope_to_metadata(envelope: TraceEnvelope) -> dict[str, str]:

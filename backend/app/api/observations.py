@@ -28,28 +28,28 @@ def post_observations(
 ) -> ObservationBatchResponse | JSONResponse:
     """Ingest a batch of participant observations.
 
-  Requires a valid ``participant_capability`` cookie, a matching
-  ``X-CSRF-Token`` header, and an ``Idempotency-Key`` header. Replays with
-  the same idempotency key return the original batch result without
-  duplicating stored observations.
+    Requires a valid ``participant_capability`` cookie, a matching
+    ``X-CSRF-Token`` header, and an ``Idempotency-Key`` header. Replays with
+    the same idempotency key return the original batch result without
+    duplicating stored observations.
 
-  Parameters
-  ----------
-  request : Request
-      Incoming HTTP request (used for structured error responses).
-  capability : CapabilityContext
-      Authenticated participant capability with CSRF validation applied.
-  body : ObservationBatchCreate
-      Batch of observation events to persist.
-  idempotency_key : str
-      Client-supplied idempotency key from the ``Idempotency-Key`` header.
+    Parameters
+    ----------
+    request : Request
+        Incoming HTTP request (used for structured error responses).
+    capability : CapabilityContext
+        Authenticated participant capability with CSRF validation applied.
+    body : ObservationBatchCreate
+        Batch of observation events to persist.
+    idempotency_key : str
+        Client-supplied idempotency key from the ``Idempotency-Key`` header.
 
-  Returns
-  -------
-  ObservationBatchResponse or JSONResponse
-      Ingestion summary on success, or a JSON error body when validation or
-      persistence fails.
-  """
+    Returns
+    -------
+    ObservationBatchResponse or JSONResponse
+        Ingestion summary on success, or a JSON error body when validation or
+        persistence fails.
+    """
     try:
         return record_observations(
             capability,

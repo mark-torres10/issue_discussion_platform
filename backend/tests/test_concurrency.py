@@ -2,9 +2,13 @@ import concurrent.futures
 from datetime import datetime, timedelta
 
 import pytest
-
 from app.services import sessions as sessions_module
-from tests.conftest import COMPLETE_PATH, auth_headers, exchange_invitation, start_session
+from tests.conftest import (
+    COMPLETE_PATH,
+    auth_headers,
+    exchange_invitation,
+    start_session,
+)
 
 
 @pytest.mark.parametrize("storage_mode", ["memory", "postgres"], indirect=True)
@@ -22,9 +26,11 @@ class TestWriterLease:
         monkeypatch.setattr(
             sessions_module,
             "utc_now",
-            lambda: started_at
-            + sessions_module.WRITER_LEASE_DURATION
-            + timedelta(seconds=1),
+            lambda: (
+                started_at
+                + sessions_module.WRITER_LEASE_DURATION
+                + timedelta(seconds=1)
+            ),
         )
 
         response = storage_client.post(

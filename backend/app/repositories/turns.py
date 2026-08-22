@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.enums import FrozenModel, InteractionMode, Speaker, TurnOrigin
-from app.repositories import RepositoryConflict
+from app.repositories import RepositoryConflictError
 
 
 class CanonicalTurnRecord(FrozenModel):
@@ -52,13 +52,13 @@ class TurnRepository:
 
         Raises
         ------
-        RepositoryConflict
+        RepositoryConflictError
             If the same identifiers are reused with different content.
         """
         existing = await self._get_by_turn_id(turn_id)
         if existing is not None:
             if existing.content_hash != content_hash:
-                raise RepositoryConflict(
+                raise RepositoryConflictError(
                     "Turn id already exists with different content hash",
                     constraint="canonical_turns_pkey",
                 )
@@ -146,24 +146,24 @@ class TurnRepository:
                         session_id, provider_item_id
                     )
                     if by_provider is not None and by_provider.turn_id != turn_id:
-                        raise RepositoryConflict(
+                        raise RepositoryConflictError(
                             "Provider item id already used for this session",
                             constraint="canonical_turns_session_provider_item_unique",
                         ) from exc
                 existing = await self._get_by_turn_id(turn_id)
                 if existing is not None and existing.content_hash != content_hash:
-                    raise RepositoryConflict(
+                    raise RepositoryConflictError(
                         "Turn id already exists with different content hash",
                         constraint="canonical_turns_pkey",
                     ) from exc
-            raise RepositoryConflict(
+            raise RepositoryConflictError(
                 "Turn insert conflict",
                 constraint=constraint,
             ) from exc
 
         inserted = await self._get_by_turn_id(turn_id)
         if inserted is None:
-            raise RepositoryConflict("Turn insert failed")
+            raise RepositoryConflictError("Turn insert failed")
         return inserted
 
     async def _get_by_turn_id(self, turn_id: UUID) -> CanonicalTurnRecord | None:

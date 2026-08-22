@@ -1,12 +1,11 @@
 """Participant session lifecycle, capability checks, and transcript persistence."""
 
-import asyncio
 import hashlib
 import secrets
 import threading
 from collections.abc import Coroutine
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 from uuid import UUID
 
 from sqlalchemy import text
@@ -14,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.csrf import generate_csrf_token
-
 from app.models.enums import (
     GenerationOperationStatus,
     InteractionMode,
@@ -29,6 +27,10 @@ from app.models.observations import (
     ObservationCreate,
 )
 from app.models.realtime import RealtimeCallCreateRequest, RealtimeCallCreateResponse
+
+if TYPE_CHECKING:
+    from app.repositories._types import ConfigurationSnapshotRecord
+
 from app.models.session import (
     AccessExchangeRequest,
     ConsentRecordRequest,
@@ -50,14 +52,13 @@ from app.models.transcript import (
 )
 from app.sample_data.invitations import hash_invitation_token
 from app.sample_data.sessions import (
-    DEMO_COMPLETION_NEXT_STEP,
     DEMO_ISSUE,
     DEMO_OPENING_MESSAGE,
     DEMO_PROMPT_VERSION,
     DEMO_RULES,
     DEMO_STUDY_WAVE,
-    ConfigurationSnapshot,
     INVITATION_TOKEN_HASHES,
+    ConfigurationSnapshot,
     build_demo_session_record,
 )
 
@@ -72,7 +73,7 @@ def _postgres_enabled() -> bool:
     return get_settings().use_postgres
 
 
-def _run_async(coro: Coroutine[Any, Any, T]) -> T:
+def _run_async[T](coro: Coroutine[Any, Any, T]) -> T:
     from app.db.engine import run_async
 
     return run_async(coro)
@@ -81,9 +82,9 @@ def _run_async(coro: Coroutine[Any, Any, T]) -> T:
 class StudyApiError(Exception):
     """Structured API failure surfaced to HTTP handlers.
 
-  Carries an HTTP status, machine-readable ``error_code``, and optional
-  conflict metadata such as ``current_version`` or ``session_status``.
-  """
+    Carries an HTTP status, machine-readable ``error_code``, and optional
+    conflict metadata such as ``current_version`` or ``session_status``.
+    """
 
     def __init__(
         self,
@@ -481,7 +482,14 @@ def record_consent(
         On version conflict, missing session, or non-writable capability.
     """
     if _postgres_enabled():
-        return _run_async(_pg_record_consent(capability, body, idempotency_key=idempotency_key, request_hash=request_hash))
+        return _run_async(
+            _pg_record_consent(
+                capability,
+                body,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+            )
+        )
     state = _get_state(capability.session_id)
     scope = _idempotency_scope("consent")
     cached = _check_idempotency(
@@ -537,7 +545,14 @@ def start_session(
         cannot transition from its current status.
     """
     if _postgres_enabled():
-        return _run_async(_pg_start_session(capability, body, idempotency_key=idempotency_key, request_hash=request_hash))
+        return _run_async(
+            _pg_start_session(
+                capability,
+                body,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+            )
+        )
     state = _get_state(capability.session_id)
     scope = _idempotency_scope("start")
     cached = _check_idempotency(
@@ -634,7 +649,14 @@ def create_message(
         is reused, or optimistic concurrency checks fail.
     """
     if _postgres_enabled():
-        return _run_async(_pg_create_message(capability, body, idempotency_key=idempotency_key, request_hash=request_hash))
+        return _run_async(
+            _pg_create_message(
+                capability,
+                body,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+            )
+        )
     state = _get_state(capability.session_id)
     scope = _idempotency_scope("messages")
     cached = _check_idempotency(
@@ -729,7 +751,14 @@ def record_observations(
         On version conflict or non-writable capability.
     """
     if _postgres_enabled():
-        return _run_async(_pg_record_observations(capability, body, idempotency_key=idempotency_key, request_hash=request_hash))
+        return _run_async(
+            _pg_record_observations(
+                capability,
+                body,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+            )
+        )
     state = _get_state(capability.session_id)
     scope = _idempotency_scope("observations")
     cached = _check_idempotency(
@@ -789,7 +818,14 @@ def complete_session(
         On version conflict or non-writable capability.
     """
     if _postgres_enabled():
-        return _run_async(_pg_complete_session(capability, body, idempotency_key=idempotency_key, request_hash=request_hash))
+        return _run_async(
+            _pg_complete_session(
+                capability,
+                body,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+            )
+        )
     state = _get_state(capability.session_id)
     scope = _idempotency_scope("complete")
     cached = _check_idempotency(
@@ -810,11 +846,10 @@ def complete_session(
         _check_version(state, body.expected_version)
 
         if state.record.status == SessionStatus.completed:
-            response = SessionCompleteResponse(
+            return SessionCompleteResponse(
                 session=_project_session(state, capability.writer_role),
                 saved_turn_count=len(state.turns),
             )
-            return response
 
         for observation in body.recovery_observations:
             state.observations.append(observation)
@@ -861,7 +896,14 @@ def pause_session(
         checks fail.
     """
     if _postgres_enabled():
-        return _run_async(_pg_pause_session(capability, body, idempotency_key=idempotency_key, request_hash=request_hash))
+        return _run_async(
+            _pg_pause_session(
+                capability,
+                body,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+            )
+        )
     state = _get_state(capability.session_id)
     scope = _idempotency_scope("pause")
     cached = _check_idempotency(
@@ -911,7 +953,14 @@ def transfer_writer_lease(
         If the nonce is invalid or the capability cannot write.
     """
     if _postgres_enabled():
-        return _run_async(_pg_transfer_writer_lease(capability, body, idempotency_key=idempotency_key, request_hash=request_hash))
+        return _run_async(
+            _pg_transfer_writer_lease(
+                capability,
+                body,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+            )
+        )
     state = _get_state(capability.session_id)
     scope = _idempotency_scope("transfer")
     cached = _check_idempotency(
@@ -953,7 +1002,14 @@ def create_realtime_call(
         If the session is not active or concurrency checks fail.
     """
     if _postgres_enabled():
-        return _run_async(_pg_create_realtime_call(capability, body, idempotency_key=idempotency_key, request_hash=request_hash))
+        return _run_async(
+            _pg_create_realtime_call(
+                capability,
+                body,
+                idempotency_key=idempotency_key,
+                request_hash=request_hash,
+            )
+        )
     state = _get_state(capability.session_id)
     scope = _idempotency_scope("realtime")
     cached = _check_idempotency(
@@ -982,6 +1038,7 @@ def create_realtime_call(
         state, scope, idempotency_key, request_hash, response.model_dump()
     )
     return response
+
 
 # ---------------------------------------------------------------------------
 # Postgres durable storage backend
@@ -1040,7 +1097,9 @@ def _turn_content_hash(display_text: str) -> str:
     return hashlib.sha256(display_text.encode("utf-8")).hexdigest()
 
 
-def _snapshot_config_from_record(snapshot: "ConfigurationSnapshotRecord") -> ConfigurationSnapshot:
+def _snapshot_config_from_record(
+    snapshot: "ConfigurationSnapshotRecord",
+) -> ConfigurationSnapshot:
     config = ConfigurationSnapshot()
     config.study_wave = snapshot.study_wave
     config.prompt_version = snapshot.protocol_version
@@ -1322,7 +1381,10 @@ async def _pg_record_consent(
 ) -> ParticipantSessionView:
     scope = _pg_idempotency_scope("consent")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return ParticipantSessionView.model_validate(cached)
@@ -1392,7 +1454,10 @@ async def _pg_start_session(
 ) -> SessionStartResponse:
     scope = _pg_idempotency_scope("start")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return SessionStartResponse.model_validate(cached)
@@ -1504,7 +1569,11 @@ async def _pg_start_session(
         opening_turn=opening_turn,
     )
     _pg_store_idempotency(
-        capability.session_id, scope, idempotency_key, request_hash, response.model_dump()
+        capability.session_id,
+        scope,
+        idempotency_key,
+        request_hash,
+        response.model_dump(),
     )
     from app.services.tracing import SessionDomain, get_tracing_service
 
@@ -1537,7 +1606,10 @@ async def _pg_create_message(
 ) -> MessageResponse:
     scope = _pg_idempotency_scope("messages")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return MessageResponse.model_validate(cached)
@@ -1705,7 +1777,11 @@ async def _pg_create_message(
         version=new_version,
     )
     _pg_store_idempotency(
-        capability.session_id, scope, idempotency_key, request_hash, response.model_dump()
+        capability.session_id,
+        scope,
+        idempotency_key,
+        request_hash,
+        response.model_dump(),
     )
     return response
 
@@ -1719,7 +1795,10 @@ async def _pg_record_observations(
 ) -> ObservationBatchResponse:
     scope = _pg_idempotency_scope("observations")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return ObservationBatchResponse.model_validate(cached)
@@ -1797,7 +1876,11 @@ async def _pg_record_observations(
     ]
     response = ObservationBatchResponse(accepted=acks, version=new_version)
     _pg_store_idempotency(
-        capability.session_id, scope, idempotency_key, request_hash, response.model_dump()
+        capability.session_id,
+        scope,
+        idempotency_key,
+        request_hash,
+        response.model_dump(),
     )
     return response
 
@@ -1821,7 +1904,10 @@ async def _pg_complete_session(
 ) -> SessionCompleteResponse:
     scope = _pg_idempotency_scope("complete")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return SessionCompleteResponse.model_validate(cached)
@@ -1955,7 +2041,11 @@ async def _pg_complete_session(
         saved_turn_count=turn_count,
     )
     _pg_store_idempotency(
-        capability.session_id, scope, idempotency_key, request_hash, response.model_dump()
+        capability.session_id,
+        scope,
+        idempotency_key,
+        request_hash,
+        response.model_dump(),
     )
     from app.services.tracing import SessionDomain, get_tracing_service
 
@@ -1974,7 +2064,10 @@ async def _pg_pause_session(
 ) -> ParticipantSessionView:
     scope = _pg_idempotency_scope("pause")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return ParticipantSessionView.model_validate(cached)
@@ -2034,7 +2127,10 @@ async def _pg_transfer_writer_lease(
 ) -> ParticipantSessionView:
     scope = _pg_idempotency_scope("transfer")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return ParticipantSessionView.model_validate(cached)
@@ -2099,7 +2195,10 @@ async def _pg_create_realtime_call(
 ) -> RealtimeCallCreateResponse:
     scope = _pg_idempotency_scope("realtime")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return RealtimeCallCreateResponse.model_validate(cached)
@@ -2135,7 +2234,11 @@ async def _pg_create_realtime_call(
         expires_at=utc_now() + timedelta(minutes=5),
     )
     _pg_store_idempotency(
-        capability.session_id, scope, idempotency_key, request_hash, response.model_dump()
+        capability.session_id,
+        scope,
+        idempotency_key,
+        request_hash,
+        response.model_dump(),
     )
     return response
 

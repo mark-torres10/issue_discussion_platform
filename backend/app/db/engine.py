@@ -19,7 +19,9 @@ class _AsyncRunner:
         self._queue: queue.Queue[
             tuple[Coroutine[Any, Any, Any] | None, futures.Future[Any] | None]
         ] = queue.Queue()
-        self._thread = threading.Thread(target=self._run, name="db-async-runner", daemon=True)
+        self._thread = threading.Thread(
+            target=self._run, name="db-async-runner", daemon=True
+        )
         self._thread.start()
 
     def _run(self) -> None:
@@ -45,7 +47,7 @@ class _AsyncRunner:
 _runner = _AsyncRunner()
 
 
-def run_async(coro: Coroutine[Any, Any, T]) -> T:
+def run_async[T](coro: Coroutine[Any, Any, T]) -> T:
     return _runner.run(coro)
 
 
@@ -66,7 +68,9 @@ def get_engine() -> AsyncEngine:
     database_url = get_database_url()
     if not database_url:
         raise RuntimeError("DATABASE_URL is not set")
-    return create_async_engine(_normalize_database_url(database_url), pool_pre_ping=True)
+    return create_async_engine(
+        _normalize_database_url(database_url), pool_pre_ping=True
+    )
 
 
 def reset_engine() -> None:

@@ -2,11 +2,9 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
-from sqlalchemy import text
-
 from app.models.enums import InteractionMode, SessionStatus, Speaker, TurnOrigin
 from app.models.session import SessionRecord
-from app.repositories import RepositoryConflict
+from app.repositories import RepositoryConflictError
 from app.repositories._types import (
     ConfigurationSnapshotRecord,
     hash_invitation_token,
@@ -16,9 +14,12 @@ from app.repositories.invitations import InvitationRepository
 from app.repositories.sessions import SessionRepository
 from app.repositories.snapshots import SnapshotRepository
 from app.repositories.turns import TurnRepository
+from sqlalchemy import text
 
 
-def _sample_snapshot(*, study_id: UUID, snapshot_id: UUID | None = None) -> ConfigurationSnapshotRecord:
+def _sample_snapshot(
+    *, study_id: UUID, snapshot_id: UUID | None = None
+) -> ConfigurationSnapshotRecord:
     return ConfigurationSnapshotRecord(
         configuration_snapshot_id=snapshot_id or new_uuid7(),
         study_id=study_id,
@@ -91,7 +92,7 @@ class TestTurnRepository:
             provider_item_id=provider_item_id,
         )
 
-        with pytest.raises(RepositoryConflict):
+        with pytest.raises(RepositoryConflictError):
             await turn_repo.insert_turn(
                 turn_id=new_uuid7(),
                 session_id=invitation.session_id,
@@ -131,7 +132,7 @@ class TestSessionRepository:
         updated = await repo.increment_version(session_id, expected_version=1)
         assert updated.version == 2
 
-        with pytest.raises(RepositoryConflict):
+        with pytest.raises(RepositoryConflictError):
             await repo.increment_version(session_id, expected_version=1)
 
 
@@ -147,5 +148,5 @@ class TestSnapshotRepository:
         fetched = await repo.get(created.configuration_snapshot_id)
         assert fetched.prompt_content_hash == created.prompt_content_hash
 
-        with pytest.raises(RepositoryConflict):
+        with pytest.raises(RepositoryConflictError):
             await repo.create(snapshot)

@@ -4,12 +4,10 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.session import SessionRecord
-from app.repositories import RepositoryConflict, RepositoryNotFound
-from app.repositories._types import new_uuid7
+from app.repositories import RepositoryConflictError, RepositoryNotFoundError
 
 
 class SessionRepository:
@@ -87,7 +85,7 @@ class SessionRepository:
 
         Raises
         ------
-        RepositoryNotFound
+        RepositoryNotFoundError
             If no session exists with the given id.
         """
         result = await self._session.execute(
@@ -96,7 +94,7 @@ class SessionRepository:
         )
         row = result.mappings().first()
         if row is None:
-            raise RepositoryNotFound(f"Session {session_id} not found")
+            raise RepositoryNotFoundError(f"Session {session_id} not found")
         return self._row_to_record(row)
 
     async def increment_version(
@@ -106,9 +104,9 @@ class SessionRepository:
 
         Raises
         ------
-        RepositoryNotFound
+        RepositoryNotFoundError
             If the session does not exist.
-        RepositoryConflict
+        RepositoryConflictError
             If another writer already advanced the version.
         """
         result = await self._session.execute(
@@ -132,8 +130,8 @@ class SessionRepository:
             )
             existing = current.mappings().first()
             if existing is None:
-                raise RepositoryNotFound(f"Session {session_id} not found")
-            raise RepositoryConflict(
+                raise RepositoryNotFoundError(f"Session {session_id} not found")
+            raise RepositoryConflictError(
                 "Session version conflict",
                 constraint="sessions_version",
             )
@@ -156,7 +154,7 @@ class SessionRepository:
 
         Raises
         ------
-        RepositoryConflict
+        RepositoryConflictError
             If ``expected_version`` does not match the stored row.
         """
         _ = recovery_observations
@@ -185,7 +183,7 @@ class SessionRepository:
         )
         row = result.mappings().first()
         if row is None:
-            raise RepositoryConflict(
+            raise RepositoryConflictError(
                 "Session version conflict during completion",
                 constraint="sessions_version",
             )

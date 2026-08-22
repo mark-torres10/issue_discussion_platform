@@ -78,7 +78,9 @@ class RealtimeCallRepository:
         )
         await self._session.commit()
 
-    async def get_by_openai_call_id(self, openai_call_id: str) -> RealtimeCallRecord | None:
+    async def get_by_openai_call_id(
+        self, openai_call_id: str
+    ) -> RealtimeCallRecord | None:
         """Return the realtime call row for ``openai_call_id``, if present."""
         result = await self._session.execute(
             text("SELECT * FROM realtime_calls WHERE openai_call_id = :openai_call_id"),

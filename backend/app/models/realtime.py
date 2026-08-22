@@ -27,4 +27,3 @@ class RealtimeProviderItemIngest(FrozenModel):
 class RealtimeProviderItemIngestResponse(FrozenModel):
     turn_id: UUID
     created: bool
-

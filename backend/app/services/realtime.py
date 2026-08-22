@@ -26,9 +26,9 @@ from app.repositories.realtime_calls import RealtimeCallRecord, RealtimeCallRepo
 from app.repositories.turns import TurnRepository
 from app.sample_data.sessions import ConfigurationSnapshot
 from app.services.sessions import (
+    WRITER_LEASE_DURATION,
     CapabilityContext,
     StudyApiError,
-    WRITER_LEASE_DURATION,
     _check_consent,
     _check_idempotency,
     _check_version,
@@ -315,7 +315,9 @@ def _memory_create_realtime_call(
 
         get_tracing_service().on_connection_failure(
             SessionDomain(record=state.record, snapshot=state.snapshot),
-            SessionEvent(event_type="realtime_setup_failed", error_code=type(exc).__name__),
+            SessionEvent(
+                event_type="realtime_setup_failed", error_code=type(exc).__name__
+            ),
         )
         raise
     expires_at = utc_now() + REALTIME_CALL_EXPIRY
@@ -346,13 +348,18 @@ async def _pg_create_realtime_call(
 ) -> RealtimeCallCreateResponse:
     scope = _pg_idempotency_scope("realtime")
     cached = _pg_check_idempotency(
-        capability.session_id, scope=scope, key=idempotency_key, request_hash=request_hash
+        capability.session_id,
+        scope=scope,
+        key=idempotency_key,
+        request_hash=request_hash,
     )
     if cached is not None:
         return RealtimeCallCreateResponse.model_validate(cached)
 
     async with _pg_session() as db:
-        record, snapshot_record = await _pg_load_session_bundle(db, capability.session_id)
+        record, snapshot_record = await _pg_load_session_bundle(
+            db, capability.session_id
+        )
         snapshot = _snapshot_config_from_record(snapshot_record)
         _pg_ensure_writable(record, capability)
         _pg_check_version(record, body.expected_version)
@@ -421,7 +428,11 @@ async def _pg_create_realtime_call(
         expires_at=expires_at,
     )
     _pg_store_idempotency(
-        capability.session_id, scope, idempotency_key, request_hash, response.model_dump()
+        capability.session_id,
+        scope,
+        idempotency_key,
+        request_hash,
+        response.model_dump(),
     )
     return response
 

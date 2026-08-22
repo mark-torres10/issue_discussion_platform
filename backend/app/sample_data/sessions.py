@@ -1,6 +1,5 @@
 """In-memory sample session seed data."""
 
-from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from app.models.enums import SessionStatus
@@ -105,7 +104,6 @@ class ConfigurationSnapshot:
 
 
 def build_demo_session_record() -> SessionRecord:
-    now = datetime.now(UTC)
     return SessionRecord(
         session_id=DEMO_SESSION_ID,
         study_id=DEMO_STUDY_ID,

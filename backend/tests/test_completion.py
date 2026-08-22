@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 
 import pytest
-
 from app.services import sessions as sessions_module
 from tests.conftest import (
     COMPLETE_PATH,

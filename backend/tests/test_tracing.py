@@ -2,9 +2,14 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
-
-from app.integrations.langsmith_envelope import EnvelopeValidationError, validate_metadata
-from app.integrations.langsmith_exporter import RecordingLangSmithClient, set_langsmith_client_factory
+from app.integrations.langsmith_envelope import (
+    EnvelopeValidationError,
+    validate_metadata,
+)
+from app.integrations.langsmith_exporter import (
+    RecordingLangSmithClient,
+    set_langsmith_client_factory,
+)
 from app.models.enums import InteractionMode, Speaker, TurnOrigin
 from app.models.generation import GenerationOperation, GenerationOperationStatus
 from app.models.tracing import TraceExportKind, TraceKind
@@ -16,7 +21,11 @@ from app.sample_data.sessions import (
     ConfigurationSnapshot,
     build_demo_session_record,
 )
-from app.services.tracing import DefaultStudyTracingService, SessionDomain, reset_tracing_state
+from app.services.tracing import (
+    DefaultStudyTracingService,
+    SessionDomain,
+    reset_tracing_state,
+)
 from tests.conftest import (
     COMPLETE_PATH,
     auth_headers,
@@ -173,7 +182,9 @@ class TestRunIdPersistence:
         ]
         assert len(conversation_runs) == 2
         assert conversation_runs[0]["run_id"] == conversation_runs[1]["run_id"]
-        stored = memory_get_trace_run(ai_id, export_kind=TraceExportKind.conversation_turn)
+        stored = memory_get_trace_run(
+            ai_id, export_kind=TraceExportKind.conversation_turn
+        )
         assert stored is not None
         assert stored.langsmith_root_run_id == conversation_runs[0]["run_id"]
         reset_tracing_state()
@@ -250,7 +261,10 @@ class TestVoiceIngestHook:
         ]
         assert len(conversation_runs) == 1
         metadata = conversation_runs[0]["extra"]["metadata"]
-        assert metadata["trace_kind"] == TraceKind.provider_observed_realtime_response.value
+        assert (
+            metadata["trace_kind"]
+            == TraceKind.provider_observed_realtime_response.value
+        )
         assert metadata["thread_id"] == str(DEMO_TELEMETRY_THREAD_ID)
         assert "session_id" not in metadata
         reset_tracing_state()

@@ -1,10 +1,14 @@
 from uuid import uuid4
 
 import pytest
-
 from app.integrations import openai_client
 from app.models.enums import GenerationOperationStatus
-from tests.conftest import MOCK_AI_TEXT, exchange_invitation, post_message, start_session
+from tests.conftest import (
+    MOCK_AI_TEXT,
+    exchange_invitation,
+    post_message,
+    start_session,
+)
 
 
 class TestMessages:
@@ -138,7 +142,9 @@ class TestMessagesEndpoint:
         monkeypatch.setenv("OPENAI_TEXT_MODEL", "gpt-4.1-mini")
 
         failing_client = MagicMock()
-        failing_client.chat.completions.create.side_effect = RuntimeError("provider down")
+        failing_client.chat.completions.create.side_effect = RuntimeError(
+            "provider down"
+        )
         openai_client.set_openai_client_factory(lambda: failing_client)
 
         exchange = exchange_invitation(client)

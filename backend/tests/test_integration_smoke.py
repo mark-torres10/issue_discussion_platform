@@ -14,7 +14,6 @@ from collections.abc import Generator
 
 import httpx
 import pytest
-
 from app.sample_data.invitations import SAMPLE_WRITER_INVITATION_TOKEN
 
 EXCHANGE_PATH = "/v1/participant-access/exchange"
@@ -39,7 +38,9 @@ def smoke_client() -> Generator[httpx.Client | None, None, None]:
 class TestHealthEndpoints:
     def test_health_ok(self, smoke_client: httpx.Client | None) -> None:
         if smoke_client is None:
-            pytest.skip("SMOKE_BASE_URL is not set; skipping deployed integration smoke")
+            pytest.skip(
+                "SMOKE_BASE_URL is not set; skipping deployed integration smoke"
+            )
 
         response = smoke_client.get("/health")
 
@@ -50,7 +51,9 @@ class TestHealthEndpoints:
 class TestParticipantSmoke:
     def test_exchange_and_read_session(self, smoke_client: httpx.Client | None) -> None:
         if smoke_client is None:
-            pytest.skip("SMOKE_BASE_URL is not set; skipping deployed integration smoke")
+            pytest.skip(
+                "SMOKE_BASE_URL is not set; skipping deployed integration smoke"
+            )
 
         invitation_token = os.environ.get(
             "SMOKE_INVITATION_TOKEN", SAMPLE_WRITER_INVITATION_TOKEN

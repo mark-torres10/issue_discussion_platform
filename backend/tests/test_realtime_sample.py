@@ -1,4 +1,9 @@
-from tests.conftest import REALTIME_PATH, auth_headers, exchange_invitation, start_session
+from tests.conftest import (
+    REALTIME_PATH,
+    auth_headers,
+    exchange_invitation,
+    start_session,
+)
 
 
 class TestRealtimeSample:

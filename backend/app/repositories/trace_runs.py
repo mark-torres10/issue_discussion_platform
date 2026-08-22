@@ -149,7 +149,7 @@ def memory_upsert_trace_run(
         )
         _memory_trace_runs[key] = record
         return record
-    record = TraceRunRecord(
+    return TraceRunRecord(
         trace_run_id=new_uuid7(),
         session_id=session_id,
         export_kind=export_kind,
@@ -158,4 +158,3 @@ def memory_upsert_trace_run(
         trace_kind=trace_kind,
         created_at=now,
     )
-    return record

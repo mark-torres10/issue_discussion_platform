@@ -1,7 +1,7 @@
 """Postgres repository layer for Study API durable records."""
 
 
-class RepositoryConflict(Exception):
+class RepositoryConflictError(Exception):
     """Raised when a write violates an immutable or unique constraint.
 
     Attributes
@@ -15,5 +15,5 @@ class RepositoryConflict(Exception):
         self.constraint = constraint
 
 
-class RepositoryNotFound(Exception):
+class RepositoryNotFoundError(Exception):
     """Raised when a requested record does not exist."""

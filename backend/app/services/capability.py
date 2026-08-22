@@ -2,7 +2,7 @@
 
 import os
 
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from itsdangerous import URLSafeTimedSerializer
 
 CAPABILITY_COOKIE_NAME = "participant_capability"
 CSRF_HEADER_NAME = "X-CSRF-Token"

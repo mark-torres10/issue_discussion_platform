@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.enums import SessionStatus
 from app.models.session import SessionRecord
-from app.repositories import RepositoryConflict
+from app.repositories import RepositoryConflictError
 from app.repositories._types import (
     ConfigurationSnapshotRecord,
     InvitationRecord,
@@ -44,7 +44,7 @@ class InvitationRepository:
 
         Raises
         ------
-        RepositoryConflict
+        RepositoryConflictError
             If an invitation with the same token hash already exists.
         """
         token_hash = hash_invitation_token(invitation_token)
@@ -101,7 +101,7 @@ class InvitationRepository:
             await self._session.commit()
         except IntegrityError as exc:
             await self._session.rollback()
-            raise RepositoryConflict(
+            raise RepositoryConflictError(
                 "Invitation already exists",
                 constraint="invitations_token_hash_unique",
             ) from exc
@@ -138,9 +138,7 @@ class InvitationRepository:
     async def token_hash_exists(self, token_hash: str) -> bool:
         """Return whether an invitation row exists for ``token_hash``."""
         result = await self._session.execute(
-            text(
-                "SELECT 1 FROM invitations WHERE token_hash = :token_hash LIMIT 1"
-            ),
+            text("SELECT 1 FROM invitations WHERE token_hash = :token_hash LIMIT 1"),
             {"token_hash": token_hash},
         )
         return result.first() is not None

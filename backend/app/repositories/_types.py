@@ -31,6 +31,7 @@ def hash_invitation_token(token: str) -> str:
 
 class ConfigurationSnapshotRecord(FrozenModel):
     """Immutable study configuration captured at session start."""
+
     configuration_snapshot_id: UUID
     study_id: UUID
     study_wave: str = Field(max_length=64)
@@ -54,6 +55,7 @@ class ConfigurationSnapshotRecord(FrozenModel):
 
 class InvitationRecord(FrozenModel):
     """Immutable invitation row linking a token hash to a pending session."""
+
     invitation_id: UUID
     study_id: UUID
     session_id: UUID
@@ -66,6 +68,7 @@ class InvitationRecord(FrozenModel):
 
 class AuditEventRecord(FrozenModel):
     """Immutable staff or system action recorded for compliance review."""
+
     audit_event_id: UUID
     study_id: UUID
     actor_type: str = Field(max_length=64)

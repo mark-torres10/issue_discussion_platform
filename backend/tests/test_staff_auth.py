@@ -2,14 +2,13 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import time
 from pathlib import Path
 
 import pytest
+from app.services.capability import CAPABILITY_COOKIE_NAME, sign_capability_payload
 from fastapi.testclient import TestClient
 
-from app.services.capability import CAPABILITY_COOKIE_NAME, sign_capability_payload
 STAFF_MEMBERSHIP_MIGRATION_PATH = (
     Path(__file__).resolve().parents[2]
     / "supabase"

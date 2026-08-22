@@ -2,10 +2,6 @@ from collections.abc import Generator
 from datetime import UTC, datetime
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from sqlalchemy import text
-
 from app.db.engine import reset_engine
 from app.models.enums import InteractionMode, SessionStatus, Speaker, TurnOrigin
 from app.models.session import SessionRecord
@@ -14,13 +10,14 @@ from app.repositories.sessions import SessionRepository
 from app.repositories.snapshots import SnapshotRepository
 from app.repositories.staff_membership import StaffMembershipRepository
 from app.repositories.turns import TurnRepository
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import text
 from tests.test_repositories import _sample_snapshot
 from tests.test_staff_auth import (
     EXPORT_PATH,
-    apply_staff_membership_schema,
     make_test_jwt,
     staff_auth_headers,
-    staff_jwt_env,
 )
 
 PARTICIPANT_TEXT = "Universities should protect open debate."

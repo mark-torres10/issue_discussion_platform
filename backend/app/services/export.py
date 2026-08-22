@@ -13,7 +13,7 @@ from app.models.export import (
     ExportTurn,
     SessionExportManifest,
 )
-from app.repositories import RepositoryNotFound
+from app.repositories import RepositoryNotFoundError
 from app.repositories._types import AuditEventRecord, new_uuid7
 from app.repositories.audit import AuditRepository
 from app.repositories.sessions import SessionRepository
@@ -21,9 +21,7 @@ from app.repositories.staff_membership import StaffMembershipRepository
 from app.services.sessions import StudyApiError
 
 
-async def _list_committed_turns(
-    db: AsyncSession, session_id: UUID
-) -> list[ExportTurn]:
+async def _list_committed_turns(db: AsyncSession, session_id: UUID) -> list[ExportTurn]:
     result = await db.execute(
         text(
             """
@@ -74,7 +72,7 @@ async def export_session(
         session_repo = SessionRepository(db)
         try:
             record = await session_repo.get(session_id)
-        except RepositoryNotFound as exc:
+        except RepositoryNotFoundError as exc:
             raise StudyApiError(
                 status_code=404,
                 error_code="session_not_found",
