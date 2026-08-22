@@ -142,10 +142,10 @@ def _snapshot_metadata(
         "issue_version": snapshot.issue.issue_id,
         "prompt_version": snapshot.prompt_version,
         "avatar_version": snapshot.ai_persona.avatar_version,
-        "voice_version": snapshot.ai_persona.voice_version,
+        "voice_version": snapshot.ai_persona.voice_version or "",
         "model_provider": getattr(snapshot, "model_provider", "openai"),
         "model_name": getattr(snapshot, "model_name", "gpt-4.1-mini"),
-        "backend_build_revision": settings.railway_git_commit_sha,
+        "backend_build_revision": settings.railway_git_commit_sha or "",
     }
 
 

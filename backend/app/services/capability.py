@@ -1,6 +1,7 @@
 """Signed participant capability cookies and request idempotency helpers."""
 
 import os
+from typing import Literal, TypedDict
 
 from itsdangerous import URLSafeTimedSerializer
 
@@ -32,7 +33,14 @@ def load_capability_payload(signed_value: str) -> dict[str, str]:
     return _serializer().loads(signed_value)
 
 
-def capability_cookie_attributes(*, cross_site: bool) -> dict[str, str | bool | int]:
+class CapabilityCookieAttributes(TypedDict):
+    httponly: bool
+    secure: bool
+    samesite: Literal["lax", "strict", "none"]
+    path: str
+
+
+def capability_cookie_attributes(*, cross_site: bool) -> CapabilityCookieAttributes:
     """Return HttpOnly cookie attributes for participant capabilities."""
     return {
         "httponly": True,

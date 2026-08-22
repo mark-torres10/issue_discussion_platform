@@ -14,6 +14,11 @@ StaffRole = str
 class StaffMembershipRecord(FrozenModel):
     """Immutable row binding a staff user to a study role."""
 
+    membership_id: UUID
+    study_id: UUID
+    user_id: str
+    role: StaffRole
+
 
 class StaffMembershipRepository:
     """Reads and upserts staff membership for authorization checks."""

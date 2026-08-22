@@ -2,6 +2,8 @@
 
 from uuid import UUID
 
+from pydantic import HttpUrl, TypeAdapter
+
 from app.models.enums import SessionStatus
 from app.models.session import (
     AiPersonaPublic,
@@ -35,7 +37,9 @@ DEMO_AI_PERSONA = AiPersonaPublic(
         "Jordan will disagree respectfully, ask clarifying questions, and explain a "
         "different position on this issue."
     ),
-    avatar_url="http://testserver/avatars/jordan.svg",
+    avatar_url=TypeAdapter(HttpUrl).validate_python(
+        "http://testserver/avatars/jordan.svg"
+    ),
     avatar_version="v1",
     assigned_position=(
         "Universities should generally protect invited speakers and respond with "

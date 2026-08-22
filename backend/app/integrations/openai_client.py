@@ -2,9 +2,10 @@
 
 import os
 from collections.abc import Callable
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageParam
 
 
 class ChatCompletionsClient(Protocol):
@@ -69,7 +70,7 @@ def generate_chat_completion(
     """
     response = client.chat.completions.create(
         model=model,
-        messages=messages,
+        messages=cast(list[ChatCompletionMessageParam], messages),
     )
     content = response.choices[0].message.content
     if not content:

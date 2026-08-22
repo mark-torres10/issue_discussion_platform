@@ -5,7 +5,7 @@ import secrets
 import threading
 from collections.abc import Coroutine
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, NoReturn, TypeVar
 from uuid import UUID
 
 from sqlalchemy import text
@@ -126,6 +126,11 @@ def _new_uuid7() -> UUID:
 
 class CapabilityContext:
     """Authenticated participant capability for one study session."""
+
+    session_id: UUID
+    capability_id: str
+    writer_role: Literal["writer", "read_only"]
+    csrf_token: str
 
     def __init__(
         self,
@@ -1274,7 +1279,7 @@ def _pg_session():
     return get_db_session()
 
 
-async def _pg_version_conflict(db: AsyncSession, session_id: UUID) -> None:
+async def _pg_version_conflict(db: AsyncSession, session_id: UUID) -> NoReturn:
     record, _ = await _pg_load_session_bundle(db, session_id)
     raise StudyApiError(
         status_code=409,

@@ -1,6 +1,7 @@
 """Postgres persistence for participant session records."""
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
@@ -191,25 +192,24 @@ class SessionRepository:
         return self._row_to_record(row)
 
     @staticmethod
-    def _row_to_record(row: object) -> SessionRecord:
+    def _row_to_record(row: Any) -> SessionRecord:
         from app.models.enums import SessionStatus
 
-        mapping = dict(row)  # type: ignore[arg-type]
         return SessionRecord(
-            session_id=mapping["session_id"],
-            study_id=mapping["study_id"],
-            participant_capability_hash=mapping["participant_capability_hash"],
-            telemetry_thread_id=mapping["telemetry_thread_id"],
-            status=SessionStatus(mapping["status"]),
-            version=mapping["version"],
-            writer_lease_id=mapping["writer_lease_id"],
-            writer_lease_expires_at=mapping["writer_lease_expires_at"],
-            configuration_snapshot_id=mapping["configuration_snapshot_id"],
-            consent_version=mapping["consent_version"],
-            consented_at=mapping["consented_at"],
-            consent_profile=mapping["consent_profile"],
-            consent_withdrawn_at=mapping["consent_withdrawn_at"],
-            started_at=mapping["started_at"],
-            completed_at=mapping["completed_at"],
-            completion_reason=mapping["completion_reason"],
+            session_id=row["session_id"],
+            study_id=row["study_id"],
+            participant_capability_hash=row["participant_capability_hash"],
+            telemetry_thread_id=row["telemetry_thread_id"],
+            status=SessionStatus(row["status"]),
+            version=row["version"],
+            writer_lease_id=row["writer_lease_id"],
+            writer_lease_expires_at=row["writer_lease_expires_at"],
+            configuration_snapshot_id=row["configuration_snapshot_id"],
+            consent_version=row["consent_version"],
+            consented_at=row["consented_at"],
+            consent_profile=row["consent_profile"],
+            consent_withdrawn_at=row["consent_withdrawn_at"],
+            started_at=row["started_at"],
+            completed_at=row["completed_at"],
+            completion_reason=row["completion_reason"],
         )

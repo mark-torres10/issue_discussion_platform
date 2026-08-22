@@ -1,6 +1,7 @@
 """Postgres persistence for canonical transcript turns."""
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
@@ -13,6 +14,26 @@ from app.repositories import RepositoryConflictError
 
 class CanonicalTurnRecord(FrozenModel):
     """Immutable row representing one speaker turn in the canonical transcript."""
+
+    turn_id: UUID
+    session_id: UUID
+    speaker: Speaker
+    ordinal: int
+    display_text: str
+    source_mode: InteractionMode
+    origin: TurnOrigin
+    interrupted: bool
+    recorded_at: datetime
+    provider_item_id: str | None = None
+    provider_response_id: str | None = None
+    client_event_id: UUID | None = None
+    verification_status: str = "verified"
+    generated_text: str | None = None
+    delivered_text: str | None = None
+    content_hash: str
+    provider_created_at: datetime | None = None
+    client_observed_at: datetime | None = None
+    schema_version: int = 1
 
 
 class TurnRepository:
@@ -195,28 +216,27 @@ class TurnRepository:
         return _row_to_record(row)
 
 
-def _row_to_record(row: object) -> CanonicalTurnRecord:
-    mapping = dict(row)  # type: ignore[arg-type]
+def _row_to_record(row: Any) -> CanonicalTurnRecord:
     return CanonicalTurnRecord(
-        turn_id=mapping["turn_id"],
-        session_id=mapping["session_id"],
-        speaker=Speaker(mapping["speaker"]),
-        ordinal=mapping["ordinal"],
-        display_text=mapping["display_text"],
-        source_mode=InteractionMode(mapping["source_mode"]),
-        origin=TurnOrigin(mapping["origin"]),
-        interrupted=mapping["interrupted"],
-        recorded_at=mapping["recorded_at"],
-        provider_item_id=mapping["provider_item_id"],
-        provider_response_id=mapping["provider_response_id"],
-        client_event_id=mapping["client_event_id"],
-        verification_status=mapping["verification_status"],
-        generated_text=mapping["generated_text"],
-        delivered_text=mapping["delivered_text"],
-        content_hash=mapping["content_hash"],
-        provider_created_at=mapping["provider_created_at"],
-        client_observed_at=mapping["client_observed_at"],
-        schema_version=mapping["schema_version"],
+        turn_id=row["turn_id"],
+        session_id=row["session_id"],
+        speaker=Speaker(row["speaker"]),
+        ordinal=row["ordinal"],
+        display_text=row["display_text"],
+        source_mode=InteractionMode(row["source_mode"]),
+        origin=TurnOrigin(row["origin"]),
+        interrupted=row["interrupted"],
+        recorded_at=row["recorded_at"],
+        provider_item_id=row["provider_item_id"],
+        provider_response_id=row["provider_response_id"],
+        client_event_id=row["client_event_id"],
+        verification_status=row["verification_status"],
+        generated_text=row["generated_text"],
+        delivered_text=row["delivered_text"],
+        content_hash=row["content_hash"],
+        provider_created_at=row["provider_created_at"],
+        client_observed_at=row["client_observed_at"],
+        schema_version=row["schema_version"],
     )
 
 

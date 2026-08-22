@@ -48,7 +48,6 @@ from app.services.sessions import (
     _pg_store_idempotency,
     _renew_writer_lease,
     _run_async,
-    _snapshot_config_from_record,
     _store_idempotency,
     _turn_content_hash,
     utc_now,
@@ -357,10 +356,7 @@ async def _pg_create_realtime_call(
         return RealtimeCallCreateResponse.model_validate(cached)
 
     async with _pg_session() as db:
-        record, snapshot_record = await _pg_load_session_bundle(
-            db, capability.session_id
-        )
-        snapshot = _snapshot_config_from_record(snapshot_record)
+        record, snapshot = await _pg_load_session_bundle(db, capability.session_id)
         _pg_ensure_writable(record, capability)
         _pg_check_version(record, body.expected_version)
         _pg_check_consent(record, snapshot)

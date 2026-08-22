@@ -1,5 +1,6 @@
 from collections.abc import Generator
 from datetime import UTC, datetime
+from uuid import UUID
 
 import pytest
 from app.db.engine import reset_engine
@@ -48,7 +49,7 @@ async def seeded_export_session(
     db_session,
     apply_study_schema: None,
     apply_staff_membership_schema: None,
-) -> dict[str, object]:
+) -> dict[str, UUID]:
     study_id = new_uuid7()
     snapshot_id = new_uuid7()
     snapshot = _sample_snapshot(study_id=study_id, snapshot_id=snapshot_id)
@@ -105,7 +106,7 @@ class TestSessionExport:
     async def test_export_contains_canonical_turns(
         self,
         postgres_export_client: TestClient,
-        seeded_export_session: dict[str, object],
+        seeded_export_session: dict[str, UUID],
         db_session,
     ) -> None:
         session_id = seeded_export_session["session_id"]
@@ -138,7 +139,7 @@ class TestSessionExport:
     async def test_export_denied_without_membership(
         self,
         postgres_export_client: TestClient,
-        seeded_export_session: dict[str, object],
+        seeded_export_session: dict[str, UUID],
     ) -> None:
         session_id = seeded_export_session["session_id"]
         token = make_test_jwt(sub=f"unauthorized-{new_uuid7()}")
@@ -156,7 +157,7 @@ class TestExportManifest:
     async def test_manifest_version_present(
         self,
         postgres_export_client: TestClient,
-        seeded_export_session: dict[str, object],
+        seeded_export_session: dict[str, UUID],
         db_session,
     ) -> None:
         session_id = seeded_export_session["session_id"]
@@ -192,7 +193,7 @@ class TestExportManifest:
     async def test_export_reads_only_committed_turns(
         self,
         postgres_export_client: TestClient,
-        seeded_export_session: dict[str, object],
+        seeded_export_session: dict[str, UUID],
         db_session,
     ) -> None:
         session_id = seeded_export_session["session_id"]
@@ -240,7 +241,7 @@ class TestExportManifest:
     async def test_audit_event_has_no_transcript_text(
         self,
         postgres_export_client: TestClient,
-        seeded_export_session: dict[str, object],
+        seeded_export_session: dict[str, UUID],
         db_session,
     ) -> None:
         session_id = seeded_export_session["session_id"]

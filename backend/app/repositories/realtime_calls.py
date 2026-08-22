@@ -1,6 +1,7 @@
 """Postgres persistence for OpenAI realtime call bookkeeping."""
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
@@ -116,16 +117,15 @@ class RealtimeCallRepository:
         return int(result.scalar_one())
 
 
-def _row_to_record(row: object) -> RealtimeCallRecord:
-    mapping = dict(row)  # type: ignore[arg-type]
+def _row_to_record(row: Any) -> RealtimeCallRecord:
     return RealtimeCallRecord(
-        realtime_call_id=mapping["realtime_call_id"],
-        session_id=mapping["session_id"],
-        openai_call_id=mapping["openai_call_id"],
-        capability_id=mapping["capability_id"],
-        status=mapping["status"],
-        expires_at=mapping["expires_at"],
-        invalidated_at=mapping["invalidated_at"],
-        control_handoff_enqueued_at=mapping["control_handoff_enqueued_at"],
-        created_at=mapping.get("created_at"),
+        realtime_call_id=row["realtime_call_id"],
+        session_id=row["session_id"],
+        openai_call_id=row["openai_call_id"],
+        capability_id=row["capability_id"],
+        status=row["status"],
+        expires_at=row["expires_at"],
+        invalidated_at=row["invalidated_at"],
+        control_handoff_enqueued_at=row["control_handoff_enqueued_at"],
+        created_at=row.get("created_at"),
     )

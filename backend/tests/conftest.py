@@ -372,7 +372,9 @@ def worker_token_env(monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 @pytest.fixture
-def mock_langsmith_client(monkeypatch: pytest.MonkeyPatch) -> RecordingLangSmithClient:
+def mock_langsmith_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[RecordingLangSmithClient, None, None]:
     from app.integrations.langsmith_exporter import (
         RecordingLangSmithClient,
         set_langsmith_client_factory,
@@ -393,6 +395,9 @@ def mock_langsmith_client(monkeypatch: pytest.MonkeyPatch) -> RecordingLangSmith
 
 @pytest.fixture
 def mock_openai_realtime(monkeypatch: pytest.MonkeyPatch):
+    from collections.abc import Callable
+    from typing import cast
+
     from app.integrations import openai_realtime
 
     class MockRealtimeClient:
@@ -402,7 +407,7 @@ def mock_openai_realtime(monkeypatch: pytest.MonkeyPatch):
             self,
             *,
             sdp_offer: str,
-            session_config: dict[str, object],
+            session_config: dict[str, Any],
             safety_identifier: str,
         ) -> openai_realtime.RealtimeCallResult:
             MockRealtimeClient.call_count += 1
@@ -415,7 +420,9 @@ def mock_openai_realtime(monkeypatch: pytest.MonkeyPatch):
 
     MockRealtimeClient.call_count = 0
     client = MockRealtimeClient()
-    openai_realtime.set_realtime_client_factory(lambda: client)
+    openai_realtime.set_realtime_client_factory(
+        cast(Callable[[], openai_realtime.RealtimeClient], lambda: client)
+    )
     yield client
     openai_realtime.set_realtime_client_factory(None)
 
