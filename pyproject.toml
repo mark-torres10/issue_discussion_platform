@@ -27,6 +27,7 @@ exclude = [
     ".venv",
     "backend/.venv",
     "node_modules",
+    "strategy_planning",
     "ui/node_modules",
 ]
 
