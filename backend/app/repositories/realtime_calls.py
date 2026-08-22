@@ -12,6 +12,16 @@ from app.models.enums import FrozenModel
 class RealtimeCallRecord(FrozenModel):
     """Immutable row describing one OpenAI realtime call for a session."""
 
+    realtime_call_id: UUID
+    session_id: UUID
+    openai_call_id: str
+    capability_id: str
+    status: str
+    expires_at: datetime
+    invalidated_at: datetime | None = None
+    control_handoff_enqueued_at: datetime | None = None
+    created_at: datetime | None = None
+
 
 class RealtimeCallRepository:
     """Tracks realtime call setup, lookup, and invalidation per session."""
