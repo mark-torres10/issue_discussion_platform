@@ -27,13 +27,14 @@ interface ConversationEntryProps {
 export function ConversationEntry({ session }: ConversationEntryProps) {
   const copy = useUiCopy();
   const router = useRouter();
-  const [ready, setReady] = useState(false);
+  const storageKey = conversationStorageKey(session.sessionId);
+  const [ready, setReady] = useState(() =>
+    Boolean(sessionStorage.getItem(storageKey)),
+  );
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const storageKey = conversationStorageKey(session.sessionId);
-    if (sessionStorage.getItem(storageKey)) {
-      setReady(true);
+    if (ready) {
       return;
     }
 
@@ -69,10 +70,12 @@ export function ConversationEntry({ session }: ConversationEntryProps) {
       }
     })();
   }, [
+    ready,
     session.aiSpeaksFirst,
     session.preferredMode,
     session.sessionId,
     session.version,
+    storageKey,
   ]);
 
   if (failed) {

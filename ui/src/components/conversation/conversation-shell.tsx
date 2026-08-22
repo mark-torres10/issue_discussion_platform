@@ -54,7 +54,6 @@ import type {
 
 const STREAM_CHUNK_CHARS = 4;
 const STREAM_TICK_MS = 28;
-const THINKING_DELAY_MS = 650;
 const LEVEL_POLL_MS = 120;
 const TIMER_TICK_MS = 1000;
 
