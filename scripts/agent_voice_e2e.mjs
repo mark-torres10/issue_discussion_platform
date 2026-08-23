@@ -1,9 +1,12 @@
 import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
+  renameSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join, dirname } from "node:path";
@@ -166,6 +169,125 @@ const WEBRTC_MISSING_HINT =
   "Run against a local or preview UI that includes WebRTC, e.g. " +
   "E2E_UI_ORIGIN=http://localhost:3000 (use localhost, not 127.0.0.1, so invite cookies match redirects)";
 
+function commandExists(command) {
+  try {
+    execFileSync("which", [command], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ffmpegAudioCodecs() {
+  if (!commandExists("ffmpeg")) {
+    return [];
+  }
+  try {
+    const encoders = execFileSync("ffmpeg", ["-hide_banner", "-encoders"], {
+      encoding: "utf8",
+    });
+    const codecs = [];
+    if (encoders.includes("libopus")) {
+      codecs.push("libopus");
+    }
+    if (encoders.includes("libvorbis")) {
+      codecs.push("libvorbis");
+    }
+    return codecs;
+  } catch {
+    return [];
+  }
+}
+
+function probeVideoHasAudio(videoPath) {
+  if (!commandExists("ffprobe")) {
+    return { hasAudio: false, notes: "ffprobe not found" };
+  }
+  try {
+    const output = execFileSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-select_streams",
+        "a",
+        "-show_entries",
+        "stream=codec_name",
+        "-of",
+        "csv=p=0",
+        videoPath,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+    const codec = output.split("\n").find((line) => line.length > 0);
+    if (!codec) {
+      return { hasAudio: false, notes: "no audio stream" };
+    }
+    return { hasAudio: true, notes: `codec=${codec}` };
+  } catch (error) {
+    return {
+      hasAudio: false,
+      notes: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+function muxFixtureAudioOntoVideo(videoPath, audioFile) {
+  if (!commandExists("ffmpeg")) {
+    record("Video has audio stream", false, "ffmpeg not found");
+    return false;
+  }
+  if (!existsSync(videoPath)) {
+    record("Video has audio stream", false, `video missing: ${videoPath}`);
+    return false;
+  }
+  if (!existsSync(audioFile)) {
+    record("Video has audio stream", false, `audio fixture missing: ${audioFile}`);
+    return false;
+  }
+
+  const tmpPath = `${videoPath}.tmp`;
+  const codecs = ffmpegAudioCodecs();
+  let lastError = "no ffmpeg audio encoder available";
+
+  for (const audioCodec of codecs) {
+    try {
+      execFileSync(
+        "ffmpeg",
+        [
+          "-y",
+          "-i",
+          videoPath,
+          "-i",
+          audioFile,
+          "-c:v",
+          "copy",
+          "-c:a",
+          audioCodec,
+          "-shortest",
+          "-f",
+          "webm",
+          tmpPath,
+        ],
+        { stdio: "pipe" },
+      );
+      renameSync(tmpPath, videoPath);
+      const probe = probeVideoHasAudio(videoPath);
+      record("Video has audio stream", probe.hasAudio, probe.notes);
+      return probe.hasAudio;
+    } catch (error) {
+      if (existsSync(tmpPath)) {
+        unlinkSync(tmpPath);
+      }
+      lastError =
+        error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  record("Video has audio stream", false, lastError);
+  return false;
+}
+
 async function saveRecordedVideo(outDir, page) {
   const video = page?.video?.();
   if (video) {
@@ -174,6 +296,7 @@ async function saveRecordedVideo(outDir, page) {
       const target = join(outDir, "voice-walkthrough.webm");
       copyFileSync(source, target);
       record("Video voice-walkthrough.webm", true, target);
+      muxFixtureAudioOntoVideo(target, AUDIO_FILE);
       return target;
     }
   }
@@ -191,6 +314,7 @@ async function saveRecordedVideo(outDir, page) {
     copyFileSync(newest, target);
   }
   record("Video voice-walkthrough.webm", true, target);
+  muxFixtureAudioOntoVideo(target, AUDIO_FILE);
   return target;
 }
 

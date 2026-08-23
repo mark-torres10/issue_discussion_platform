@@ -80,7 +80,7 @@ Artifacts are written to `/workspace/docs/plans/2026-08-23_agent-e2e-voice-proof
 Expected outputs from the driver:
 
 - `e2e-results.json` with every step marked pass (local WebRTC UI) or a clear fail on the WebRTC voice UI step (production without WebRTC)
-- `voice-walkthrough.webm` with non-zero size
+- `voice-walkthrough.webm` with non-zero size (headed recordings mux the fixture WAV onto Playwright’s silent video via ffmpeg when available)
 - `voice-conversation.png` screenshot from the conversation page
 - `api-cookies.json` with masked cookie values for the collector
 
