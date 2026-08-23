@@ -1,0 +1,130 @@
+{
+  "generated_at": "2026-08-23T15:44:02.860Z",
+  "ui_origin": "http://localhost:3000",
+  "api_origin": "http://127.0.0.1:8000",
+  "invitation_token_masked": "demo…ests",
+  "audio_file": "/workspace/scripts/fixtures/mock-participant-turn.wav",
+  "headed": true,
+  "session_id": null,
+  "capability_masked": ".eJx…2_8E",
+  "csrf_masked": "9VG0…ZyEw",
+  "session": {
+    "status": "active",
+    "version": 2,
+    "writer_role": "writer",
+    "study_wave": "pilot-2026-fall",
+    "issue": {
+      "issue_id": "demo-campus-speech-001",
+      "title": "Should universities limit invited speakers who hold contested views?",
+      "summary": "Some students argue that universities should cancel or restrict speakers whose views many find harmful. Others argue that open debate is central to campus learning."
+    },
+    "ai_persona": {
+      "display_name": "Jordan",
+      "label": "AI participant",
+      "short_introduction": "Jordan will disagree respectfully, ask clarifying questions, and explain a different position on this issue.",
+      "avatar_url": "http://testserver/avatars/jordan.svg",
+      "avatar_version": "v1",
+      "voice_name": null,
+      "voice_version": null,
+      "assigned_position": "Universities should generally protect invited speakers and respond with counter-speech rather than cancellation."
+    },
+    "prompt_version": "demo-v1",
+    "rules": {
+      "target_duration_seconds": 480,
+      "warn_remaining_seconds": 90,
+      "allow_interrupt": true,
+      "allow_text_fallback": true,
+      "ai_speaks_first": true,
+      "show_exact_remaining_time": false,
+      "allow_resume": true
+    },
+    "preferred_mode": "voice",
+    "started_at": "2026-08-23T15:43:50.400110Z",
+    "ends_at": "2026-08-23T15:51:50.400110Z",
+    "completed_at": null,
+    "next_instruction": null
+  },
+  "transcript": {
+    "version": 2,
+    "turns": [
+      {
+        "turn_id": "01a02f4a-dc80-7c14-b1e9-acb8c506b739",
+        "speaker": "ai",
+        "ordinal": 0,
+        "display_text": "Thanks for joining. I am Jordan, an AI participant in this study. I think universities should generally protect invited speakers and answer contested ideas with counter-speech. What is your view?",
+        "source_mode": "voice",
+        "interrupted": false,
+        "recorded_at": "2026-08-23T15:43:50.400110Z"
+      }
+    ],
+    "cursor": null
+  },
+  "steps": [
+    {
+      "name": "GET /health",
+      "pass": true,
+      "notes": "{\"status\":\"ok\",\"commit\":null}"
+    },
+    {
+      "name": "GET /ready",
+      "pass": true,
+      "notes": "{\"status\":\"ok\"}"
+    },
+    {
+      "name": "Open home",
+      "pass": true,
+      "notes": "http://localhost:3000/"
+    },
+    {
+      "name": "Invite exchange",
+      "pass": true,
+      "notes": "http://localhost:3000/session"
+    },
+    {
+      "name": "Audio check page",
+      "pass": true,
+      "notes": "http://localhost:3000/session/audio-check"
+    },
+    {
+      "name": "Enable microphone",
+      "pass": true,
+      "notes": "clicked"
+    },
+    {
+      "name": "Conversation route",
+      "pass": true,
+      "notes": "http://localhost:3000/session/conversation"
+    },
+    {
+      "name": "WebRTC voice UI (voice-state + remote-avatar-audio)",
+      "pass": true,
+      "notes": "voice-state visible; remote-avatar-audio count=1"
+    },
+    {
+      "name": "Screenshot voice-conversation.png",
+      "pass": true,
+      "notes": "/workspace/docs/plans/2026-08-23_agent-e2e-voice-proof_c4e911/images/after/voice-conversation.png"
+    },
+    {
+      "name": "End conversation",
+      "pass": true,
+      "notes": "clicked"
+    },
+    {
+      "name": "GET /v1/participant-session (driver)",
+      "pass": true,
+      "notes": "status=200"
+    },
+    {
+      "name": "GET /v1/participant-session/transcript (driver)",
+      "pass": true,
+      "notes": "status=200"
+    },
+    {
+      "name": "Video voice-walkthrough.webm",
+      "pass": true,
+      "notes": "/workspace/docs/plans/2026-08-23_agent-e2e-voice-proof_c4e911/images/after/voice-walkthrough.webm"
+    }
+  ],
+  "passed": true
+}

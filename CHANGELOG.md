@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-08-23
+
+1. Participants who choose voice now talk to the avatar over Study API WebRTC instead of sending spoken turns as text, and a mock-participant driver can record that path with headed video plus Railway, Supabase, and LangSmith proof files. [PR #13](https://github.com/mark-torres10/issue_discussion_platform/pull/13)
+
 ## 2026-08-22
 
 1. Participants can complete study sessions through a FastAPI Study API wired to the Next.js UI, with signed invite cookies and CSRF on writes and Postgres or in-memory storage depending on environment. Server-side OpenAI handles text replies and voice realtime, staff can export sessions with a Supabase JWT, and LangSmith tracing stays off by default. [PR #10](https://github.com/mark-torres10/issue_discussion_platform/pull/10)

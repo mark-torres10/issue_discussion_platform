@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useUiCopy } from "@/lib/content/content-provider";
+import { PARTICIPANT_ROUTES } from "@/lib/api/study-backend";
 import {
   audioCheckStorageKey,
   type AudioCheckPreferences,
@@ -63,7 +64,7 @@ export function AudioCheck({ sessionId }: AudioCheckProps) {
     );
     stopMediaStream(streamRef.current);
     streamRef.current = null;
-    router.push(`/session/${sessionId}/conversation`);
+    router.push(PARTICIPANT_ROUTES.conversation);
   }
 
   function startLevelMeter(stream: MediaStream) {

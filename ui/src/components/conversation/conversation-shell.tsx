@@ -40,8 +40,17 @@ import {
 import { PARTICIPANT_ROUTES } from "@/lib/api/study-backend";
 import {
   requestMicrophoneAccess,
-  stopMediaStream,
 } from "@/lib/realtime/microphone";
+import { negotiateRealtimeSession } from "@/lib/realtime/client";
+import {
+  applyAnswerSdp,
+  attachMicrophone,
+  createOfferSdp,
+  createVoicePeerConnection,
+  playRemoteAudio,
+  setMicrophoneMuted,
+  stopVoiceSession,
+} from "@/lib/realtime/voice-session";
 import { amplitudeToLevelPercent } from "@/lib/realtime/state";
 import { useUiCopy } from "@/lib/content/content-provider";
 import type {
@@ -76,6 +85,13 @@ export function ConversationShell({ session }: ConversationShellProps) {
   const [nearEndNoticed, setNearEndNoticed] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const peerRef = useRef<RTCPeerConnection | null>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+  const snapshotRef = useRef<ConversationSnapshot | null>(null);
+  const voiceSessionStartingRef = useRef(false);
+  const startVoiceSessionRef = useRef<
+    ((activeSnapshot?: ConversationSnapshot) => Promise<void>) | null
+  >(null);
   const replyTimerRef = useRef<number | null>(null);
   const streamTimerRef = useRef<number | null>(null);
   const levelTimerRef = useRef<number | null>(null);
@@ -89,8 +105,13 @@ export function ConversationShell({ session }: ConversationShellProps) {
       conversationStorageKey(session.sessionId),
       serializeConversationSnapshot(next),
     );
+    snapshotRef.current = next;
     setSnapshot(next);
   }, [session.sessionId]);
+
+  useEffect(() => {
+    snapshotRef.current = snapshot;
+  }, [snapshot]);
 
   useEffect(() => {
     const storedConversation = sessionStorage.getItem(
@@ -109,6 +130,11 @@ export function ConversationShell({ session }: ConversationShellProps) {
               ? 0
               : Math.floor((Date.now() - startedMs) / 1000),
           );
+        }
+        if (parsed.mode === "voice" && !parsed.endedAt) {
+          window.setTimeout(() => {
+            void startVoiceSessionRef.current?.(parsed);
+          }, 0);
         }
         return;
       }
@@ -146,6 +172,11 @@ export function ConversationShell({ session }: ConversationShellProps) {
           mode,
         );
         persistSnapshot(initial);
+        if (mode === "voice") {
+          window.setTimeout(() => {
+            void startVoiceSessionRef.current?.(initial);
+          }, 0);
+        }
       } catch {
         setErrorMessage(copy.conversation.loading);
       }
@@ -191,6 +222,21 @@ export function ConversationShell({ session }: ConversationShellProps) {
     session.rules.warningBeforeEndSeconds,
   ]);
 
+  const releaseVoiceSession = useCallback(() => {
+    stopVoiceSession({
+      peer: peerRef.current,
+      stream: streamRef.current,
+      audioElement: remoteAudioRef.current,
+    });
+    peerRef.current = null;
+    streamRef.current = null;
+    if (levelTimerRef.current !== null) {
+      window.clearInterval(levelTimerRef.current);
+      levelTimerRef.current = null;
+    }
+    setMicLevel(0);
+  }, []);
+
   useEffect(() => {
     return () => {
       if (replyTimerRef.current !== null) {
@@ -199,12 +245,9 @@ export function ConversationShell({ session }: ConversationShellProps) {
       if (streamTimerRef.current !== null) {
         window.clearInterval(streamTimerRef.current);
       }
-      if (levelTimerRef.current !== null) {
-        window.clearInterval(levelTimerRef.current);
-      }
-      stopMediaStream(streamRef.current);
+      releaseVoiceSession();
     };
-  }, []);
+  }, [releaseVoiceSession]);
 
   function clearReplyTimers() {
     if (replyTimerRef.current !== null) {
@@ -217,7 +260,7 @@ export function ConversationShell({ session }: ConversationShellProps) {
     }
   }
 
-  function startMicLevelMeter(stream: MediaStream) {
+  const startMicLevelMeter = useCallback((stream: MediaStream) => {
     if (levelTimerRef.current !== null) {
       window.clearInterval(levelTimerRef.current);
     }
@@ -238,40 +281,100 @@ export function ConversationShell({ session }: ConversationShellProps) {
       const rms = Math.sqrt(sumSquares / data.length);
       setMicLevel(amplitudeToLevelPercent(Math.min(1, rms * 4)));
     }, LEVEL_POLL_MS);
-  }
+  }, []);
 
-  async function ensureMicrophone(
-    nextPermissionHint?: MicPermissionStatus,
-  ): Promise<boolean> {
-    if (!snapshot) {
-      return false;
-    }
-    if (streamRef.current) {
+  const ensureMicrophone = useCallback(
+    async (
+      activeSnapshot?: ConversationSnapshot,
+      nextPermissionHint?: MicPermissionStatus,
+    ): Promise<boolean> => {
+      const current = activeSnapshot ?? snapshotRef.current;
+      if (!current) {
+        return false;
+      }
+      if (streamRef.current) {
+        return true;
+      }
+
+      const result = await requestMicrophoneAccess(navigator.mediaDevices);
+      const nextPermission = nextPermissionHint ?? result.status;
+      persistSnapshot({
+        ...current,
+        micPermission: nextPermission,
+        voiceState: resolveVoiceStateAfterControls(
+          current.mode,
+          isMuted,
+          nextPermission,
+        ),
+      });
+
+      if (result.status !== "granted" || !result.stream) {
+        setErrorMessage(result.errorMessage);
+        return false;
+      }
+
+      streamRef.current = result.stream;
+      startMicLevelMeter(result.stream);
+      setErrorMessage(null);
       return true;
-    }
+    },
+    [isMuted, persistSnapshot, startMicLevelMeter],
+  );
 
-    const result = await requestMicrophoneAccess(navigator.mediaDevices);
-    const nextPermission = nextPermissionHint ?? result.status;
-    persistSnapshot({
-      ...snapshot,
-      micPermission: nextPermission,
-      voiceState: resolveVoiceStateAfterControls(
-        snapshot.mode,
-        isMuted,
-        nextPermission,
-      ),
-    });
+  const startVoiceSession = useCallback(
+    async (activeSnapshot?: ConversationSnapshot) => {
+      const current = activeSnapshot ?? snapshotRef.current;
+      if (!current || current.mode !== "voice" || current.endedAt) {
+        return;
+      }
+      if (peerRef.current || voiceSessionStartingRef.current) {
+        return;
+      }
 
-    if (result.status !== "granted" || !result.stream) {
-      setErrorMessage(result.errorMessage);
-      return false;
-    }
+      voiceSessionStartingRef.current = true;
+      try {
+        const granted = await ensureMicrophone(current);
+        if (!granted || !streamRef.current) {
+          return;
+        }
 
-    streamRef.current = result.stream;
-    startMicLevelMeter(result.stream);
-    setErrorMessage(null);
-    return true;
-  }
+        const peer = createVoicePeerConnection();
+        peerRef.current = peer;
+        attachMicrophone(peer, streamRef.current);
+        const offer = await createOfferSdp(peer);
+        const sdpAnswer = await negotiateRealtimeSession(
+          offer,
+          sessionVersion,
+          `realtime-${session.sessionId}`,
+        );
+        await applyAnswerSdp(peer, sdpAnswer);
+        if (remoteAudioRef.current) {
+          playRemoteAudio(peer, remoteAudioRef.current);
+        }
+        setErrorMessage(null);
+      } catch {
+        stopVoiceSession({
+          peer: peerRef.current,
+          stream: null,
+          audioElement: remoteAudioRef.current,
+        });
+        peerRef.current = null;
+        setErrorMessage(copy.conversation.microphoneIssueTitle);
+      } finally {
+        voiceSessionStartingRef.current = false;
+      }
+    },
+    [
+      copy.conversation.microphoneIssueTitle,
+      ensureMicrophone,
+      session.sessionId,
+      sessionVersion,
+    ],
+  );
+
+  useEffect(() => {
+    startVoiceSessionRef.current = startVoiceSession;
+  }, [startVoiceSession]);
 
   function streamAiReply(current: ConversationSnapshot, replyText: string) {
     const messageId = `msg-ai-${Date.now()}`;
@@ -382,6 +485,9 @@ export function ConversationShell({ session }: ConversationShellProps) {
     }
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
+    if (streamRef.current) {
+      setMicrophoneMuted(streamRef.current, nextMuted);
+    }
     persistSnapshot({
       ...snapshot,
       voiceState: resolveVoiceStateAfterControls(
@@ -416,22 +522,25 @@ export function ConversationShell({ session }: ConversationShellProps) {
       return;
     }
     if (mode === "voice") {
-      const granted = await ensureMicrophone();
+      const granted = await ensureMicrophone(snapshot);
       if (!granted) {
         return;
       }
     } else {
-      stopMediaStream(streamRef.current);
-      streamRef.current = null;
-      setMicLevel(0);
+      releaseVoiceSession();
     }
 
     const nextPermission = snapshot.micPermission;
-    persistSnapshot({
+    const nextSnapshot = {
       ...snapshot,
       mode,
       voiceState: resolveVoiceStateAfterControls(mode, isMuted, nextPermission),
-    });
+    };
+    persistSnapshot(nextSnapshot);
+
+    if (mode === "voice") {
+      void startVoiceSession(nextSnapshot);
+    }
   }
 
   function handleReportConnectionProblem() {
@@ -470,8 +579,7 @@ export function ConversationShell({ session }: ConversationShellProps) {
         return;
       }
       clearReplyTimers();
-      stopMediaStream(streamRef.current);
-      streamRef.current = null;
+      releaseVoiceSession();
 
       const saving: ConversationSnapshot = {
         ...snapshot,
@@ -505,7 +613,7 @@ export function ConversationShell({ session }: ConversationShellProps) {
         router.push(`${PARTICIPANT_ROUTES.complete}?reason=${reason}`);
       }
     },
-    [persistSnapshot, router, session.sessionId, sessionVersion, snapshot],
+    [persistSnapshot, releaseVoiceSession, router, session.sessionId, sessionVersion, snapshot],
   );
 
   useEffect(() => {
@@ -524,6 +632,13 @@ export function ConversationShell({ session }: ConversationShellProps) {
 
   return (
     <div className="flex h-[min(760px,calc(100dvh-3rem))] flex-col">
+      <audio
+        ref={remoteAudioRef}
+        autoPlay
+        playsInline
+        data-testid="remote-avatar-audio"
+        className="sr-only"
+      />
       <SessionHeader
         issueTitle={session.issue.title}
         elapsedSeconds={elapsedSeconds}
@@ -579,19 +694,7 @@ export function ConversationShell({ session }: ConversationShellProps) {
       )}
 
       <div className="flex flex-col gap-2">
-        {snapshot.mode === "text" || !captionsVisible ? (
-          <div className="px-4 pt-2">
-            <TextComposer
-              disabled={
-                snapshot.voiceState === "thinking" ||
-                snapshot.voiceState === "speaking" ||
-                Boolean(snapshot.endedAt)
-              }
-              onSend={handleParticipantTurn}
-            />
-          </div>
-        ) : null}
-        {snapshot.mode === "voice" && captionsVisible ? (
+        {snapshot.mode === "text" ? (
           <div className="px-4 pt-2">
             <TextComposer
               disabled={
