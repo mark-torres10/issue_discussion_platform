@@ -66,14 +66,11 @@ def parse_health_payload(body: str | dict[str, Any]) -> dict[str, Any]:
     ValueError
         If the body is not valid JSON or lacks a ``status`` field.
     """
-    if isinstance(body, dict):
-        payload = body
-    else:
-        payload = json.loads(body)
+    payload = body if isinstance(body, dict) else json.loads(body)
     status = payload.get("status")
     if status is None:
         raise ValueError("health payload missing status")
-    return {**payload, "ok": status in {"ok", "ok"}}
+    return {**payload, "ok": status == "ok"}
 
 
 def hash_invitation_token(token: str) -> str:
