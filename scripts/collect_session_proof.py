@@ -89,6 +89,14 @@ def _api_origin() -> str:
     return os.environ.get("E2E_API_ORIGIN", DEFAULT_API_ORIGIN).rstrip("/")
 
 
+def _write_json(path: Path, payload: dict[str, Any]) -> None:
+    """Write pretty JSON with a trailing newline for end-of-file hooks."""
+    path.write_text(
+        json.dumps(payload, indent=2, default=str) + "\n",
+        encoding="utf-8",
+    )
+
+
 def _load_e2e_results(out_dir: Path) -> dict[str, Any]:
     path = out_dir / "e2e-results.json"
     if not path.is_file():
@@ -367,18 +375,12 @@ async def collect_proof() -> int:
     api_origin = _api_origin()
     async with httpx.AsyncClient(base_url=api_origin, timeout=60.0) as client:
         railway_proof = await _fetch_railway_proof(client, capability, csrf)
-        (out_dir / "railway-proof.json").write_text(
-            json.dumps(railway_proof, indent=2, default=str),
-            encoding="utf-8",
-        )
+        _write_json(out_dir / "railway-proof.json", railway_proof)
 
         staff_token = os.environ.get("STAFF_EXPORT_TOKEN")
         if staff_token and session_id:
             staff_export = await _attempt_staff_export(client, session_id, staff_token)
-            (out_dir / "staff-export.json").write_text(
-                json.dumps(staff_export, indent=2, default=str),
-                encoding="utf-8",
-            )
+            _write_json(out_dir / "staff-export.json", staff_export)
 
     database_url = os.environ.get("DATABASE_URL")
     invitation_token = os.environ.get(
@@ -416,10 +418,7 @@ async def collect_proof() -> int:
             "reason": "DATABASE_URL is unset",
         }
 
-    (out_dir / "supabase-rows.json").write_text(
-        json.dumps(supabase_payload, indent=2, default=str),
-        encoding="utf-8",
-    )
+    _write_json(out_dir / "supabase-rows.json", supabase_payload)
 
     if telemetry_thread_id is None and isinstance(supabase_payload, dict):
         sessions = supabase_payload.get("sessions") or []
@@ -434,10 +433,7 @@ async def collect_proof() -> int:
             "reason": "telemetry_thread_id unavailable",
         }
     )
-    (out_dir / "langsmith-trace.json").write_text(
-        json.dumps(langsmith_payload, indent=2, default=str),
-        encoding="utf-8",
-    )
+    _write_json(out_dir / "langsmith-trace.json", langsmith_payload)
 
     require_langsmith = os.environ.get("REQUIRE_LANGSMITH") == "1"
     if require_langsmith and not langsmith_payload.get("found"):

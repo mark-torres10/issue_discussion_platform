@@ -102,7 +102,10 @@ function saveApiCookies(outDir, cookies, csrfToken) {
       value_masked: maskSecret(cookie.value),
     })),
   };
-  writeFileSync(join(outDir, "api-cookies.json"), JSON.stringify(payload, null, 2));
+  writeFileSync(
+    join(outDir, "api-cookies.json"),
+    `${JSON.stringify(payload, null, 2)}\n`,
+  );
   return { capability, csrf };
 }
 
@@ -484,7 +487,10 @@ async function main() {
     passed: allPass,
   };
 
-  writeFileSync(join(OUT_DIR, "e2e-results.json"), JSON.stringify(results, null, 2));
+  writeFileSync(
+    join(OUT_DIR, "e2e-results.json"),
+    `${JSON.stringify(results, null, 2)}\n`,
+  );
   console.log(`\nWrote ${join(OUT_DIR, "e2e-results.json")}`);
 
   if (!allPass) {
