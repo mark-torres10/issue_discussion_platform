@@ -69,7 +69,7 @@ async function checkHealthEndpoint(path) {
   const response = await fetch(`${API_ORIGIN}${path}`);
   const body = await response.json();
   const status = body?.status;
-  const ok = response.ok && (status === "ok" || status === "ok");
+  const ok = response.ok && status === "ok";
   record(`GET ${path}`, ok, JSON.stringify(body));
   return ok;
 }
@@ -159,13 +159,21 @@ async function fetchTranscript(capability, csrf) {
   return { ok: response.ok, status: response.status, body: json };
 }
 
-function copyRecordedVideo(outDir, page) {
+const GOTO_WAIT_UNTIL = "domcontentloaded";
+
+const WEBRTC_MISSING_HINT =
+  "WebRTC voice UI not found. The default production UI may lack WebRTC. " +
+  "Run against a local or preview UI that includes WebRTC, e.g. " +
+  "E2E_UI_ORIGIN=http://localhost:3000 (use localhost, not 127.0.0.1, so invite cookies match redirects)";
+
+async function saveRecordedVideo(outDir, page) {
   const video = page?.video?.();
   if (video) {
-    const source = video.path();
+    const source = await video.path();
     if (source && existsSync(source)) {
       const target = join(outDir, "voice-walkthrough.webm");
       copyFileSync(source, target);
+      record("Video voice-walkthrough.webm", true, target);
       return target;
     }
   }
@@ -174,6 +182,7 @@ function copyRecordedVideo(outDir, page) {
     .filter((name) => name.endsWith(".webm"))
     .map((name) => join(outDir, name));
   if (candidates.length === 0) {
+    record("Video voice-walkthrough.webm", false, "no .webm files in output dir");
     return null;
   }
   const newest = candidates.sort().at(-1);
@@ -181,6 +190,7 @@ function copyRecordedVideo(outDir, page) {
   if (newest !== target) {
     copyFileSync(newest, target);
   }
+  record("Video voice-walkthrough.webm", true, target);
   return target;
 }
 
@@ -224,14 +234,14 @@ async function main() {
     page = await context.newPage();
 
     await page.goto(`${UI_ORIGIN}/`, {
-      waitUntil: "networkidle",
+      waitUntil: GOTO_WAIT_UNTIL,
       timeout: 120000,
     });
     record("Open home", page.url().startsWith(UI_ORIGIN), page.url());
 
     if (useDirectInvite) {
       await page.goto(`${UI_ORIGIN}/invite/${INVITATION_TOKEN}`, {
-        waitUntil: "networkidle",
+        waitUntil: GOTO_WAIT_UNTIL,
         timeout: 120000,
       });
     } else {
@@ -259,18 +269,43 @@ async function main() {
 
     await page.getByTestId("start-discussion").click();
     await page.waitForURL(/\/session\/conversation/, { timeout: 120000 });
-    record("Conversation route", /conversation/.test(page.url()), page.url());
+
+    const unavailableHeading = page.getByRole("heading", {
+      name: /This session is unavailable/i,
+    });
+    const sessionUnavailable = await unavailableHeading
+      .isVisible()
+      .catch(() => false);
+
+    record(
+      "Conversation route",
+      /conversation/.test(page.url()) && !sessionUnavailable,
+      sessionUnavailable
+        ? `Session unavailable UI at ${page.url()} — align UI API origin (NEXT_PUBLIC_STUDY_API_ORIGIN) with E2E_API_ORIGIN`
+        : page.url(),
+    );
 
     await page.waitForTimeout(12000);
 
-    const voiceState = page.getByTestId("voice-status");
+    const voiceState = page.getByTestId("voice-state");
     const remoteAudio = page.getByTestId("remote-avatar-audio");
-    const voiceVisible = await voiceState.isVisible().catch(() => false);
     const audioCount = await remoteAudio.count();
+
+    let voiceVisible = false;
+    try {
+      await voiceState.waitFor({ state: "visible", timeout: 30000 });
+      voiceVisible = true;
+    } catch {
+      voiceVisible = await voiceState.isVisible().catch(() => false);
+    }
+
+    const webrtcUiPresent = voiceVisible && audioCount > 0;
     record(
-      "Voice UI visible",
-      voiceVisible || audioCount > 0,
-      `voice-state=${voiceVisible} remote-avatar-audio=${audioCount}`,
+      "WebRTC voice UI (voice-state + remote-avatar-audio)",
+      webrtcUiPresent,
+      webrtcUiPresent
+        ? `voice-state visible; remote-avatar-audio count=${audioCount}`
+        : `${WEBRTC_MISSING_HINT} (voice-state visible=${voiceVisible}, remote-avatar-audio count=${audioCount}, ui=${UI_ORIGIN})`,
     );
 
     await page.screenshot({
@@ -299,11 +334,11 @@ async function main() {
     sessionPayload = await fetchParticipantSession(capabilityValue, csrfToken);
     transcriptPayload = await fetchTranscript(capabilityValue, csrfToken);
   } finally {
-    if (page) {
-      copyRecordedVideo(OUT_DIR, page);
-    }
     if (context) {
       await context.close();
+    }
+    if (page) {
+      await saveRecordedVideo(OUT_DIR, page);
     }
     await browser.close();
   }
