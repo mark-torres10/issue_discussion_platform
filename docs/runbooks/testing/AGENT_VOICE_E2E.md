@@ -12,10 +12,10 @@ Set `TRACE_EXPORT_ENABLED=true` on the Railway Study API service before you run 
 
 ## Prerequisites
 
-Install Chromium for Playwright from the UI package directory.
+Install Playwright and Chromium from the scripts package directory.
 
 ```bash
-cd /workspace/ui && npx playwright install chromium
+cd /workspace/scripts && npm install && npx playwright install chromium
 ```
 
 The driver uses a short WAV fixture at `/workspace/scripts/fixtures/mock-participant-turn.wav`. Chromium reads that file through `--use-file-for-fake-audio-capture`.
@@ -38,7 +38,7 @@ Headed mode is useful when you want to watch the flow. Headless mode is the defa
 ```bash
 curl -sS https://api-production-198a.up.railway.app/health
 curl -sS https://api-production-198a.up.railway.app/ready
-cd /workspace/ui && npx playwright install chromium
+cd /workspace/scripts && npm install && npx playwright install chromium
 E2E_HEADED=1 node /workspace/scripts/agent_voice_e2e.mjs
 ```
 
