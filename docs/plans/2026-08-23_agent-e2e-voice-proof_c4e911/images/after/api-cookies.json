@@ -1,0 +1,29 @@
+{
+  "api_origin": "http://127.0.0.1:8000",
+  "ui_origin": "http://localhost:3000",
+  "capability_cookie_name": "participant_capability",
+  "capability_value": ".eJxFjNEKgjAYhd9l1w3-zcm0uxIZBBIkdOGN_OqWK1Fzglj07ilCnYtzcfi-8yZOO2e7NrcV2RNggfGRA5Wlh1QCAA3Wgn8Y2ZESeyxsY8d506bBjnqgwBC4EUgrBI9K4Yc0LHhFC597kgVSCm0We6PzoWv0z11P3WDysXvodlnDq4KbSo-Yp3OknudeubpWr0hgdbhAIk5ZfLd9ks3xRD5f7ls7Xw.aosVNQ.-SzSQOmVDuXsyAwj0is_i9p2_8E",
+  "capability_masked": ".eJx…2_8E",
+  "csrf_token": "9VG0gGSBa_SyCGqOpGshhGzC4adAR0M4JZEjipMZyEw",
+  "csrf_masked": "9VG0…ZyEw",
+  "cookies": [
+    {
+      "name": "participant_capability",
+      "domain": "localhost",
+      "path": "/",
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax",
+      "value_masked": ".eJx…2_8E"
+    },
+    {
+      "name": "participant_csrf",
+      "domain": "localhost",
+      "path": "/",
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax",
+      "value_masked": "9VG0…ZyEw"
+    }
+  ]
+}
