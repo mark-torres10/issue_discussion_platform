@@ -48,7 +48,10 @@ describe("createVoicePeerConnection", () => {
   const OriginalPeer = globalThis.RTCPeerConnection;
 
   beforeEach(() => {
-    globalThis.RTCPeerConnection = vi.fn().mockImplementation(() => createMockPeer());
+    const mockConstructor = vi.fn().mockImplementation(() => createMockPeer());
+    globalThis.RTCPeerConnection = Object.assign(mockConstructor, {
+      generateCertificate: vi.fn().mockResolvedValue({} as RTCCertificate),
+    }) as unknown as typeof RTCPeerConnection;
   });
 
   afterEach(() => {
@@ -81,7 +84,10 @@ describe("createOfferSdp", () => {
   it("returns offer SDP after local description is set", async () => {
     const peer = createMockPeer();
     peer.setLocalDescription.mockImplementation(async (description) => {
-      peer.localDescription = description as RTCSessionDescription;
+      Object.defineProperty(peer, "localDescription", {
+        value: description,
+        configurable: true,
+      });
     });
 
     const sdp = await createOfferSdp(peer);
@@ -132,7 +138,7 @@ describe("playRemoteAudio", () => {
     expect(peer.ontrack).toBeTypeOf("function");
     peer.ontrack?.({
       streams: [remoteStream],
-    } as RTCTrackEvent);
+    } as unknown as RTCTrackEvent);
 
     expect(audioElement.srcObject).toBe(remoteStream);
   });
