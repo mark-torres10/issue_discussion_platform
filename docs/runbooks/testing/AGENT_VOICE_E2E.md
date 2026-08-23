@@ -28,6 +28,16 @@ Use `localhost`, not `127.0.0.1`, for `E2E_UI_ORIGIN`. Next.js invite redirects 
 
 If the UI talks to a local API, also set `NEXT_PUBLIC_STUDY_API_ORIGIN` in `ui/.env.local` before starting `npm run dev`, and set `E2E_API_ORIGIN` to the same API origin when running the driver.
 
+## Mint a writer invitation
+
+The shared demo invitation on production is usually `read_only` because another client already holds the writer lease. Mint a fresh Postgres invitation before a live proof run:
+
+```bash
+DATABASE_URL="postgres://..." uv run python /workspace/scripts/seed_writer_invitation.py
+```
+
+The command prints JSON with `session_id` and `invitation_token`. Pass that token to the driver as `E2E_INVITATION_TOKEN`. Do not commit the token. The command exits with status 2 when `DATABASE_URL` is unset.
+
 ## Tracing for the proof run
 
 Set `TRACE_EXPORT_ENABLED=true` on the Railway Study API service before you run the proof. LangSmith export only happens after study records commit, and the collector looks for traces tied to the session telemetry thread id. After the proof finishes, set `TRACE_EXPORT_ENABLED=false` on Railway unless your team policy says to leave export enabled.
@@ -127,6 +137,7 @@ node --check /workspace/scripts/agent_voice_e2e.mjs
 ## Unit tests for collector helpers
 
 ```bash
+cd /workspace && uv run pytest tests/test_collect_session_proof.py tests/test_seed_writer_invitation.py -q
 cd /workspace/backend && uv run pytest tests/test_collect_session_proof.py -q
 ```
 

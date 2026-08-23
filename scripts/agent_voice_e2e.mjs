@@ -395,7 +395,7 @@ async function main() {
     }
 
     await page.getByTestId("start-discussion").click();
-    await page.waitForURL(/\/session\/conversation/, { timeout: 120000 });
+    await page.waitForURL(/\/conversation(?:\/)?(?:\?|$)/, { timeout: 120000 });
 
     const unavailableHeading = page.getByRole("heading", {
       name: /This session is unavailable/i,
