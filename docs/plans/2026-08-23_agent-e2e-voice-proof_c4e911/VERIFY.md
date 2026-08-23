@@ -4,7 +4,9 @@
 
 On this VM we drove the mock participant through the **local** Next.js UI (`localhost:3000`) against the **in-memory** Study API (`127.0.0.1:8000`, `commit: null`). After resetting API memory and aligning the browser host with Next’s invite redirects, **all 14 Playwright steps passed**, including WebRTC voice UI (`voice-state` + `remote-avatar-audio`). Screenshot and headed video were captured.
 
-This is **not** full production proof: no Postgres persistence, no Supabase rows, no LangSmith trace URL, and the deployed Vercel UI still lacks the WebRTC branch. Production Railway `/health` and `/ready` are healthy, but the public demo invitation already holds a `read_only` writer slot, so a live voice start would fail there without a fresh invitation or writer transfer.
+This is **not** full production proof: no Postgres persistence, no Supabase rows, no LangSmith URL for a **deployed** conversation, and production Vercel `main` still lacks WebRTC. The PR 13 preview build includes WebRTC but is behind Vercel SSO, so this VM cannot drive it without a bypass secret. Production Railway `/health` and `/ready` are healthy. The public demo invitation already holds a `read_only` writer slot, so a live voice start would fail there without a fresh invitation or writer transfer.
+
+The committed `voice-walkthrough.webm` has VP8 video plus an Opus audio stream muxed from `scripts/fixtures/mock-participant-turn.wav`, because Playwright `recordVideo` does not capture microphone audio.
 
 ---
 
