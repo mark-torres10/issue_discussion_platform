@@ -14,6 +14,8 @@ from typing import Any
 import httpx
 
 DEFAULT_API_ORIGIN = "https://api-production-198a.up.railway.app"
+DEFAULT_LANGSMITH_PROJECT = "issue-discussion-local"
+LANGSMITH_METADATA_KEYS = ("thread_id", "session_id_compat")
 DEFAULT_OUT_DIR = (
     Path(__file__).resolve().parents[1]
     / "docs"
@@ -119,9 +121,12 @@ def _decode_session_id_from_capability(capability_value: str | None) -> str | No
     return str(session_id) if session_id else None
 
 
-async def _query_supabase_rows(
-    database_url: str, session_id: str
-) -> dict[str, Any]:
+def _langsmith_project() -> str:
+    """Return the LangSmith project name, matching backend config defaults."""
+    return os.environ.get("LANGSMITH_PROJECT", DEFAULT_LANGSMITH_PROJECT)
+
+
+async def _query_supabase_rows(database_url: str, session_id: str) -> dict[str, Any]:
     """Load session-related rows from Postgres for proof output."""
     import asyncpg
 
@@ -210,32 +215,32 @@ async def _resolve_session_id_from_invitation(
     return str(row["session_id"])
 
 
+def _langsmith_metadata_filter(metadata_key: str, telemetry_thread_id: str) -> str:
+    """Build a LangSmith filter for a telemetry thread id metadata key."""
+    return (
+        f'and(eq(metadata_key, "{metadata_key}"), '
+        f'eq(metadata_value, "{telemetry_thread_id}"))'
+    )
+
+
 def _lookup_langsmith_trace(telemetry_thread_id: str) -> dict[str, Any]:
     """Find a LangSmith run for the telemetry thread id."""
     api_key = os.environ.get("LANGSMITH_API_KEY")
-    project = os.environ.get("LANGSMITH_PROJECT")
-    if not api_key or not project:
+    project = _langsmith_project()
+    if not api_key:
         return {
             "skipped": True,
-            "reason": "LANGSMITH_API_KEY or LANGSMITH_PROJECT is unset",
+            "reason": "LANGSMITH_API_KEY is unset",
+            "project": project,
         }
 
     from langsmith import Client
 
     client = Client(api_key=api_key)
-    filter_query = f'and(eq(metadata_key, "thread_id"), eq(metadata_value, "{telemetry_thread_id}"))'
-    runs = list(
-        client.list_runs(
-            project_name=project,
-            filter=filter_query,
-            limit=5,
-        )
-    )
-    if not runs:
-        filter_query = (
-            f'and(eq(metadata_key, "session_id_compat"), '
-            f'eq(metadata_value, "{telemetry_thread_id}"))'
-        )
+    runs: list[Any] = []
+    filter_query = ""
+    for metadata_key in LANGSMITH_METADATA_KEYS:
+        filter_query = _langsmith_metadata_filter(metadata_key, telemetry_thread_id)
         runs = list(
             client.list_runs(
                 project_name=project,
@@ -243,12 +248,15 @@ def _lookup_langsmith_trace(telemetry_thread_id: str) -> dict[str, Any]:
                 limit=5,
             )
         )
+        if runs:
+            break
 
     if not runs:
         return {
             "found": False,
             "project": project,
             "telemetry_thread_id": telemetry_thread_id,
+            "metadata_keys_searched": list(LANGSMITH_METADATA_KEYS),
             "filter": filter_query,
         }
 

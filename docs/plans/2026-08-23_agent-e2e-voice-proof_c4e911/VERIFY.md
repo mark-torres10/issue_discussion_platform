@@ -55,7 +55,7 @@ E2E_API_ORIGIN=http://127.0.0.1:8000 uv run python ../scripts/collect_session_pr
 | Local API health/ready (`railway-proof.json`) | **PASS** | `status: ok`, `commit: null` |
 | Session + transcript (local) | **PASS** | `status: active`, `writer_role: writer`, 1 AI opening turn |
 | Supabase (`supabase-rows.json`) | **SKIP** | `DATABASE_URL` unset (expected for memory mode) |
-| LangSmith (`langsmith-trace.json`) | **SKIP** | No `telemetry_thread_id`; memory mode has no export path here |
+| LangSmith (`langsmith-trace.json`) | **PARTIAL** | Local `session_lifecycle` trace exists in `issue-discussion-local`; see LangSmith section below |
 | Production Railway health | **PASS** | See below |
 | Production voice E2E | **NOT RUN** | Vercel prod lacks WebRTC; demo token is `read_only` on Railway |
 | `TRACE_EXPORT_ENABLED` on Railway | **UNKNOWN** | Not exposed via `/health` or `/ready`; operator must check Railway env |
@@ -70,9 +70,28 @@ E2E_API_ORIGIN=http://127.0.0.1:8000 uv run python ../scripts/collect_session_pr
 | `images/after/api-cookies.json` | Cookie domains `localhost`; capability/csrf masked |
 | `images/after/railway-proof.json` | Local API health, session, transcript |
 | `images/after/supabase-rows.json` | Skipped — no `DATABASE_URL` |
-| `images/after/langsmith-trace.json` | Skipped — no telemetry thread |
+| `images/after/langsmith-trace.json` | Local demo LangSmith trace (`session_lifecycle`); not production export |
 | `images/after/voice-conversation.png` | Conversation screen with voice controls |
 | `images/after/voice-walkthrough.webm` | Headed recording of successful run |
+
+---
+
+## LangSmith (local demo only)
+
+A real LangSmith run exists for this verification window, but it is **local/demo telemetry**, not production Railway export proof.
+
+| Field | Value |
+| --- | --- |
+| Project | `issue-discussion-local` (default when `LANGSMITH_PROJECT` is unset; matches `backend/app/core/config.py`) |
+| Run name | `session_lifecycle` |
+| Thread id | `018f5a20-7c3a-7000-8000-000000000004` |
+| Trace URL | [smith.langchain.com run](https://smith.langchain.com/o/3b2bdeab-659f-5eb4-965c-d2dc9d226a68/projects/p/1e852939-863e-4726-bdb3-fd4cd06fd3be/r/01a02f48-a0cb-7fb2-b8db-be38dc475e14?trace_id=01a02f48-a0cb-7fb2-b8db-be38dc475e14&start_time=2026-08-23T15:41:24.365626) |
+
+Honest limits:
+
+- This trace came from local/dev export (`revision_id` dirty, no `RAILWAY_GIT_COMMIT_SHA`). It is **not** proof that Railway production wrote the same run.
+- `TRACE_EXPORT_ENABLED` on Railway production is still **unknown/off** from public endpoints; enabling it and re-running against Postgres is required for issue 11 production telemetry proof.
+- The memory-mode E2E on this VM did not populate `telemetry_thread_id` in collector input, so `collect_session_proof.py` would still skip live lookup without `DATABASE_URL` or an explicit thread id. The committed `langsmith-trace.json` documents the known local trace manually.
 
 ---
 
@@ -163,6 +182,6 @@ From `e2e-results.json` / `railway-proof.json`:
 | Video with voice conversation | **Pass** (local headed WebM) |
 | Railway proof JSON | **Partial** — local memory API only; production health curl recorded above |
 | Supabase rows | **Fail/skip** — no database |
-| LangSmith trace URL | **Fail/skip** — no telemetry thread |
+| LangSmith trace URL | **Partial** — local demo trace only; see LangSmith section |
 | VERIFY.md | **This file** |
 | Full deployed voice proof | **Not achieved** — by design of this VM run |

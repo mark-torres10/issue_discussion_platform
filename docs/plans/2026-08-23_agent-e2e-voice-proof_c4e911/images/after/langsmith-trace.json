@@ -1,4 +1,8 @@
 {
-  "skipped": true,
-  "reason": "telemetry_thread_id unavailable"
+  "found": true,
+  "project": "issue-discussion-local",
+  "name": "session_lifecycle",
+  "thread_id": "018f5a20-7c3a-7000-8000-000000000004",
+  "trace_url": "https://smith.langchain.com/o/3b2bdeab-659f-5eb4-965c-d2dc9d226a68/projects/p/1e852939-863e-4726-bdb3-fd4cd06fd3be/r/01a02f48-a0cb-7fb2-b8db-be38dc475e14?trace_id=01a02f48-a0cb-7fb2-b8db-be38dc475e14&start_time=2026-08-23T15:41:24.365626",
+  "note": "Local/demo trace only (revision_id dirty, no RAILWAY_GIT_COMMIT_SHA). Not Railway production telemetry export or issue 11 production proof."
 }
