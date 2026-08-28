@@ -1,6 +1,6 @@
 # User journeys to test
 
-Draft list of participant journeys for the current Next.js prototype. Backend checks are placeholders until Railway routes exist. Start the app with [How to run the app](../HOW_TO_RUN_APP.md).
+Draft list of participant journeys for the current Next.js prototype. This project is paused. There is no Railway Study API, so skip the Backend verification headings. Start the UI with [How to run the app](../HOW_TO_RUN_APP.md).
 
 ## 1. Open the sample session from home
 

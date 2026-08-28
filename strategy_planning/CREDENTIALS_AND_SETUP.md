@@ -1,5 +1,7 @@
 # Credentials and setup to enable the study stack
 
+This file is a planning record. This project is paused. The Railway Study API was deleted on 2026-08-28, and `backend/` is gone from the current tree. Do not follow the Railway steps below unless a human asks to resume the study. Current hosted facts live in `docs/runbooks/setup/HOW_TO_SETUP_APP.md`.
+
 Create the accounts and copy the values below before you wire the Study API, staff login, voice, or tracing. Local UI sample screens in `ui/` do not need these yet. You need them as soon as you leave Sample contracts.
 
 Do not put secrets in git. Store them in a password manager and in the host dashboards named below.

@@ -1,24 +1,24 @@
 # How to set up the app
 
-Install the tools and packages you need before you start the app.
+This project is paused. The Railway Study API is gone, and the FastAPI server is no longer in this repository. You only need the steps below if you want to run or deploy the participant UI, or to run Python lint and tests at the repo root.
 
 ## Tools to install
 
-You need Node.js 20.x and npm to run the UI. You need Python 3.12 and uv to run the FastAPI backend, and to run lint or tests at the repo root. uv is the installer for Python packages in this repo. You need the Vercel CLI, the Railway CLI, and the Supabase CLI to work with the hosted UI, API, and database. Supabase is the hosted Postgres and auth service for this repo.
+You need Node.js 20.x and npm to run the UI. You need Python 3.12 and uv to run lint or tests at the repo root. uv is the installer for Python packages in this repo. You need the Vercel CLI if you will inspect the hosted UI. You need the Supabase CLI if you will inspect the hosted Postgres and auth project. Supabase is the hosted Postgres and auth service that was used with the Study API.
+
+You do not need the Railway CLI. The Railway project `issue-discussion-platform` (`dbbb5f8f-5e8d-4ec9-85d5-ed44f0bb8474`) was deleted on 2026-08-28. The old public URL `https://api-production-198a.up.railway.app` returns 404 (`Application not found`).
 
 - Node.js 20.x
 - npm (included with Node.js)
 - Python 3.12
 - uv
-- Vercel CLI (`vercel`)
-- Railway CLI (`railway`)
-- Supabase CLI (`supabase`)
+- Vercel CLI (`vercel`), only if you work with the hosted UI
+- Supabase CLI (`supabase`), only if you work with the hosted database
 
 Install the CLIs if they are missing:
 
 ```bash
 npm install -g vercel
-brew install railway
 brew install supabase/tap/supabase
 ```
 
@@ -47,24 +47,18 @@ Run `uv sync --group dev` at the repo root so packages from `uv.lock` are in `.v
 uv sync --group dev
 ```
 
-The FastAPI backend lives in `backend/`. FastAPI is the Python web framework for the API. Sync that folder when you will run or deploy the API:
-
-```bash
-cd backend
-uv sync
-```
+Python at the repo root is for lint and tests only. If you run `main.py`, you see a hello message. `main.py` is not the study app.
 
 ## Hosted projects
 
-This repo is linked to one Vercel project for the Next.js UI in `ui/`, one Railway project for the FastAPI API in `backend/`, and one Supabase project for hosted Postgres. Next.js is the web framework used in `ui/`. GitHub is connected to Vercel and Railway. The Supabase CLI is linked from the repo root.
+This repo is linked to one Vercel project for the Next.js UI in `ui/`. Next.js is the web framework used in `ui/`. GitHub is connected to Vercel. The Supabase CLI is linked from the repo root. There is no Railway project.
 
-A pull request deploys a Vercel **preview** (a unique test URL for that branch). Merging into `main` deploys Vercel **production** and rebuilds the Railway `api` service in **production**.
+A pull request deploys a Vercel **preview** (a unique test URL for that branch). Merging into `main` deploys Vercel **production**.
 
 Sign in once on this machine:
 
 ```bash
 vercel login
-railway login
 supabase login
 ```
 
@@ -73,12 +67,8 @@ Confirm the links:
 ```bash
 vercel whoami
 vercel project inspect issue-discussion-platform --cwd ui --scope marktorres10s-projects
-railway whoami
-railway status
 supabase projects list
 ```
-
-`railway status` must be run from the repo root, which is already linked to the Railway project.
 
 ### Vercel (UI)
 
@@ -107,31 +97,13 @@ vercel deploy --scope marktorres10s-projects -y --no-wait
 
 Add `--prod` only when you intend to update production from the CLI.
 
-### Railway (API)
+If Vercel still has `NEXT_PUBLIC_STUDY_API_ORIGIN` set to the old Railway URL, the browser will call a host that returns 404. Leave that variable unset, or point it at a local API only if you restore a server from git history.
 
-| | |
-| --- | --- |
-| Workspace | `mark-torres10's Projects` |
-| Project | `issue-discussion-platform` |
-| Project ID | `dbbb5f8f-5e8d-4ec9-85d5-ed44f0bb8474` |
-| Service | `api` |
-| GitHub source | `mark-torres10/issue_discussion_platform`, branch `main`, root `/backend` |
-| Environment | `production` |
-| Public URL | [https://api-production-198a.up.railway.app](https://api-production-198a.up.railway.app) |
-| Health | [https://api-production-198a.up.railway.app/health](https://api-production-198a.up.railway.app/health) |
-| Dashboard | [Railway project](https://railway.com/project/dbbb5f8f-5e8d-4ec9-85d5-ed44f0bb8474) |
+### Railway (removed)
 
-Open the public URL for `{"message": "Issue Discussion Platform API"}`. Open `/health` for `{"status": "ok"}` and the git commit SHA when Railway deployed from GitHub. The dashboard shows builds, logs, and the `api` service.
+The Railway workspace project `issue-discussion-platform` was deleted on 2026-08-28. The `api` service is gone. `railway.toml` is gone from this repo, so a future GitHub connect would not find a Railway start command in the tree.
 
-Merging into `main` rebuilds production. Check status with `railway deployment list --service api --environment production`.
-
-Use a CLI upload only when you need to ship local files that are not on GitHub yet:
-
-```bash
-railway up ./backend --path-as-root --service api --environment production --detach -m "Describe the change"
-```
-
-`--path-as-root` means Railway treats `backend/` as the app root. `--detach` queues the build and returns.
+Do not recreate the Railway project unless this study starts again.
 
 ### Supabase (database)
 
@@ -141,7 +113,7 @@ railway up ./backend --path-as-root --service api --environment production --det
 | Project | `issue-discussion-platform` |
 | Project ref | `unlvjgskqzdceihzacng` |
 | Region | `us-east-1` (East US, North Virginia) |
-| API URL | [https://unlvjgskqzdceihzacng.supabase.co](https://unlvjgskqzdceihzacng.supabase.co) |
+| API URL | [[REDACTED]]([REDACTED]) |
 | Dashboard | [Supabase project](https://supabase.com/dashboard/project/unlvjgskqzdceihzacng) |
 | CLI config | `supabase/config.toml` at the repo root |
 
@@ -152,6 +124,8 @@ supabase link --project-ref unlvjgskqzdceihzacng
 ```
 
 Open the dashboard to use the Table Editor, SQL Editor, Auth, and API settings. The API URL is the host for client and server calls to this project.
+
+The Study API that used this Postgres is no longer running. Schema and data in this project were not deleted as part of the Railway teardown. Treat the database as paused study data, not as a live API store.
 
 Get API keys from the dashboard (Project Settings, then API Keys) or from the CLI:
 
@@ -170,39 +144,16 @@ supabase status
 
 ## Environment variable names
 
-Store values in Railway, Vercel, or a local gitignored `.env` file. Never commit secret values to git. Full tables and smoke steps: [Study API environment](../deploy/STUDY_API_ENV.md).
-
-### Railway Study API (`api`)
-
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Supabase Postgres connection string |
-| `STORAGE_MODE` | `postgres` in production |
-| `OPENAI_API_KEY` | Text and Realtime (server only) |
-| `INTERNAL_WORKER_TOKEN` | Internal worker ingest auth |
-| `PARTICIPANT_UI_ORIGINS` | Vercel production, preview, and localhost origins |
-| `PARTICIPANT_COOKIE_SECRET` | Sign participant capability cookies |
-| `INVITATION_TOKEN_PEPPER` | Hash invitations |
-| `SUPABASE_URL` | Staff auth (Supabase project URL) |
-| `SUPABASE_JWT_SECRET` | Verify staff JWTs |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase admin key |
-| `STUDY_API_ROLE` | `api` for Postgres readiness on `/ready` |
-| `TRACE_EXPORT_ENABLED` | Default **`false`** in production |
-| `LANGSMITH_TRACING` | Default **`false`** in production |
-| `LANGSMITH_API_KEY` | Optional until tracing approved |
-| `LANGSMITH_PROJECT` | Environment-specific project name |
-| `LANGSMITH_WORKSPACE_ID` | Optional; only if LangSmith requires it |
-
-Postgres is the **hosted Supabase** project in this section, not a separate Railway Postgres service.
+Store values in Vercel or a local gitignored `.env` file. Never commit secret values to git. Names that used to belong to the Railway Study API are listed in [Study API environment](../deploy/STUDY_API_ENV.md).
 
 ### Vercel UI (`ui/`)
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_STUDY_API_ORIGIN` | Public Study API origin the browser calls |
+| `NEXT_PUBLIC_STUDY_API_ORIGIN` | Public Study API origin the browser calls. Leave unset while the project is paused. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Staff auth (Supabase project URL) |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
 
 ## After setup
 
-Start the app with [How to run the app](../HOW_TO_RUN_APP.md).
+Start the UI with [How to run the app](../HOW_TO_RUN_APP.md).
