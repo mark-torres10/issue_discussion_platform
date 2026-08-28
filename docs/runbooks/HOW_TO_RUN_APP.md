@@ -2,30 +2,11 @@
 
 Install tools and packages first, using [How to set up the app](setup/HOW_TO_SETUP_APP.md).
 
-The runnable app is the Next.js participant prototype in `ui/`. Next.js is the web framework used in `ui/`. Python at the repo root is for lint and tests. If you run `main.py`, you see a hello message. `main.py` is not the study app.
+This project is paused. The runnable app is the Next.js participant prototype in `ui/`. Next.js is the web framework used in `ui/`. Python at the repo root is for lint and tests. If you run `main.py`, you see a hello message. `main.py` is not the study app.
+
+There is no Study API in this checkout, and there is no hosted Railway API. Participant conversation replies stay mocked in the UI.
 
 A browser with microphone permission is useful if you want to try voice mode.
-
-## Start the Study API (optional)
-
-For local participant routes against the real API instead of mocks, run the FastAPI service in `backend/` and point the UI at it.
-
-```bash
-cd backend
-uv sync
-uv run fastapi dev app/main.py --port 8000
-```
-
-Copy `ui/.env.example` to `ui/.env.local` and set `NEXT_PUBLIC_STUDY_API_ORIGIN=http://127.0.0.1:8000`. In-memory sample mode works without `DATABASE_URL`. For Supabase Postgres locally, set `STORAGE_MODE=postgres` and `DATABASE_URL` in a gitignored `backend/.env` (see [Study API environment](deploy/STUDY_API_ENV.md)).
-
-Smoke the API:
-
-```bash
-curl -s http://127.0.0.1:8000/health
-bash /workspace/scripts/smoke_study_api.sh   # uses SMOKE_BASE_URL default if unset
-```
-
-With only the default in-memory token, expect `OK health` and `OK exchange` / `OK session read`. Deployed postgres APIs need `SMOKE_INVITATION_TOKEN` (documented in [Study API environment](deploy/STUDY_API_ENV.md)).
 
 ## Start the participant UI
 
@@ -87,6 +68,6 @@ Run `npm run build` to compile a production bundle. After a successful build, ru
 
 ## What is still mocked
 
-Conversation replies, save retries, and voice behavior are local scripts and timers. Realtime is OpenAI's live voice and text API. There is no Realtime connection and no study backend. Treat anything you type as prototype-only, because the typed text is not a research record.
+Conversation replies, save retries, and voice behavior are local scripts and timers. Realtime is OpenAI's live voice and text API. There is no Realtime connection and no study backend in this checkout. Treat anything you type as prototype-only, because the typed text is not a research record.
 
 For journeys to walk through by hand, see [User journeys to test](testing/USER_JOURNEYS_TO_TEST.md).

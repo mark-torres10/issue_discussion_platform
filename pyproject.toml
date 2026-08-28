@@ -4,15 +4,7 @@ version = "0.1.0"
 description = "Issue Discussion Platform"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = [
-    "asyncpg>=0.30.0",
-    "fastapi[standard]>=0.128.0",
-    "httpx>=0.28.0",
-    "itsdangerous>=2.2.0",
-    "langsmith>=0.3.0",
-    "openai>=1.68.0",
-    "sqlalchemy[asyncio]>=2.0.36",
-]
+dependencies = []
 
 [dependency-groups]
 dev = [
@@ -31,7 +23,6 @@ exclude = [
     ".cursor",
     ".git",
     ".venv",
-    "backend/.venv",
     "node_modules",
     "strategy_planning",
     "ui/node_modules",
@@ -66,7 +57,6 @@ exclude = [
 ]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
-extraPaths = ["backend"]
 venvPath = "."
 venv = ".venv"
 reportMissingTypeStubs = false

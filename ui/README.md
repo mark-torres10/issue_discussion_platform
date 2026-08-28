@@ -1,6 +1,6 @@
 # Participant UI prototype
 
-Next.js App Router prototype for the Issue Discussion Study participant journey (Phase 1 static UI + Phase 2 browser behavior). Backend, OpenAI Realtime, and LangSmith are intentionally mocked.
+Next.js App Router prototype for the Issue Discussion Study participant journey (Phase 1 static UI + Phase 2 browser behavior). This project is paused. The Railway Study API and the FastAPI server were removed. Backend, OpenAI Realtime, and LangSmith stay mocked in the UI.
 
 ## Run locally
 
@@ -34,6 +34,6 @@ npm run build
 - `/session/[sessionId]/complete` — save confirmation
 - `/session/[sessionId]/unavailable` — expired/completed/paused
 
-## Out of scope (Phase 3)
+## Out of scope while paused
 
-Railway auth/session persistence, OpenAI Realtime WebRTC, LangSmith tracing, researcher admin.
+Hosted Study API, OpenAI Realtime WebRTC, LangSmith tracing, researcher admin. Restore `backend/` from git history only if this study starts again.

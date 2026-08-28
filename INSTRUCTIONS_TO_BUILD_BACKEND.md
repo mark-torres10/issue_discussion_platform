@@ -1,3 +1,19 @@
+# Study API build instructions (paused)
+
+This project is paused. Do not build, deploy, or recreate a Railway Study API unless a human asks to resume this study.
+
+On 2026-08-28 the Railway project `issue-discussion-platform` (`dbbb5f8f-5e8d-4ec9-85d5-ed44f0bb8474`) was deleted, including the `api` service. The FastAPI tree that used to live in `backend/` was removed from this checkout. The old public URL `https://api-production-198a.up.railway.app` returns 404.
+
+Current runbooks: [How to set up the app](docs/runbooks/setup/HOW_TO_SETUP_APP.md) and [How to run the app](docs/runbooks/HOW_TO_RUN_APP.md).
+
+If a human asks to resume the Study API, restore `backend/` from git history, read the frozen contracts in `strategy_planning/`, and follow the rest of this file as it stood before the pause. Do not invent a new Railway project on your own.
+
+---
+
+The remainder of this file is the pre-pause orchestrator packet. Treat it as historical until work resumes.
+
+---
+
 # Instructions to the next AI agent: build the backend and LangSmith telemetry
 
 This file is for the **next** Cursor agent that opens this repo. Read it first. Do not skip it.
